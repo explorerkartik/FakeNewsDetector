@@ -1423,11 +1423,11 @@ def voice_assistant():
     verdict = result['verdict']
     reason  = result.get('reason', '')
     if verdict == 'REAL':
-        reply = f"Ye news sahi lag rahi hai. {reason}"
+        reply = "Ye news sahi hai."
     elif verdict == 'FAKE':
-        reply = f"Ye news fake lag rahi hai. {reason}"
+        reply = "Ye news fake hai."
     else:
-        reply = "Is news ke liye koi bharosemand data nahi mila, isliye main ise na real keh sakta hoon na fake."
+        reply = "Is news ka koi data nahi mila."
     return jsonify({"reply": reply})
 
 @app.route('/voice')
