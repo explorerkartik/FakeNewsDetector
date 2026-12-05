@@ -1406,7 +1406,7 @@ def voice_assistant():
     data         = request.get_json(silent=True) or {}
     user_message = data.get('message', '').strip()
     if not user_message:
-        return jsonify({"reply": "Kuch suna nahi, dobara boliye"})
+        return jsonify({"reply": "कुछ सुनाई नहीं दिया, दोबारा बोलिए"})
 
     try:
         english_text, _ = translate_to_english(user_message)
@@ -1418,21 +1418,30 @@ def voice_assistant():
         result = None
 
     if not result:
-        return jsonify({"reply": "Abhi verify nahi ho paya, thodi der baad dobara try karein."})
+        return jsonify({"reply": "अभी जाँच नहीं हो पाई, थोड़ी देर बाद दोबारा कोशिश करें।"})
 
     verdict = result['verdict']
-    reason  = result.get('reason', '')
-    if verdict == 'REAL':
-        reply = "Ye news real hai."
-    elif verdict == 'FAKE':
-        reply = "Ye news fake hai."
-    else:
-        reply = "Isse related koi data nahi hai."
-    return jsonify({"reply": reply})
+    if verdict == 'NO_DATA':
+        return jsonify({"reply": "इस खबर के लिए कोई भरोसेमंद डेटा नहीं मिला, इसलिए मैं इसे न असली कह सकता हूँ न नकली।"})
 
-@app.route('/voice')
-def voice_page():
-    return render_template('voice.html')
+    reason = result.get('reason', '')
+    try:
+        tr = groq_client.chat.completions.create(
+            model="openai/gpt-oss-120b",
+            messages=[{"role": "user", "content": "Translate to simple Hindi in Devanagari script only. Output only the translation, no English letters:\n" + reason}],
+            max_tokens=600,
+            temperature=0.1
+        )
+        reason_hi = (tr.choices[0].message.content or '').strip() or reason
+    except Exception as e:
+        print(f"Voice translate error: {e}")
+        reason_hi = reason
+
+    if verdict == 'REAL':
+        reply = "यह खबर सही लग रही है। " + reason_hi
+    else:
+        reply = "यह खबर फर्जी लग रही है। " + reason_hi
+    return jsonify({"reply": reply})
 
 # ─────────────────────────────────────────────────────────────────────────────
 #  HINDI UI – language preference API
