@@ -1114,7 +1114,6 @@ def detect_video():
 #  HISTORY
 # ─────────────────────────────────────────────────────────────────────────────
 @app.route('/history')
-@login_required
 def history():
     try:
         db  = get_db()

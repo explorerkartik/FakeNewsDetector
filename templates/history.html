@@ -70,6 +70,28 @@ tr:hover td{background:rgba(255,255,255,0.02);}
     <div class="empty"><div class="icon">📭</div><p>No analysis history yet!</p><p style="margin-top:6px;font-size:0.8rem;opacity:0.6;">Go detect some news!</p></div>
     {% endif %}
   </div></div>
+    {% if not current_user.is_authenticated %}
+  <script>
+  (function () {
+    try {
+      var gh = JSON.parse(localStorage.getItem('guest_history') || '[]');
+      var box = document.querySelector('.card-scroll');
+      if (!box || !gh.length) return;
+      function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+      var rows = gh.map(function (r) {
+        var icon = r.verdict === 'REAL' ? '✅' : (r.verdict === 'NO_DATA' ? '❓' : '❌');
+        var label = r.verdict === 'NO_DATA' ? 'NO DATA' : r.verdict;
+        var cls = String(r.verdict).toLowerCase().replace('_', '');
+        return '<tr><td>' + esc((r.text || '').slice(0, 80)) + '...</td>' +
+          '<td><span class="badge badge-' + cls + '">' + icon + ' ' + esc(label) + '</span></td>' +
+          '<td><span class="score-pill">' + (r.verdict === 'NO_DATA' ? 'N/A' : esc(r.score) + '/100') + '</span></td>' +
+          '<td style="color:var(--text-muted);font-size:0.78rem;">' + esc(r.date) + '</td></tr>';
+      }).join('');
+      box.innerHTML = '<table><tr><th>News Text</th><th>Verdict</th><th>Score</th><th>Date</th></tr>' + rows + '</table>';
+    } catch (e) {}
+  })();
+  </script>
+  {% endif %}
 </div>
 </body>
 </html>

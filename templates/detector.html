@@ -567,6 +567,7 @@
             textDetectLastCompletedKey = requestKey;
             setTextLiveStatus('Updated just now');
             _lastResult = { verdict: data.verdict, credibility_score: data.credibility_score, confidence: data.confidence, share_id: data.share_id, input_text: data.input_text, reason: data.gemini_reason, facts: data.gemini_facts, detected_lang: data.detected_lang, fact_results: data.fact_results, source_label: data.reputation?.label || 'N/A', share_url: data.share_url };
+            {% if not current_user.is_authenticated %}try { const gh = JSON.parse(localStorage.getItem('guest_history') || '[]'); gh.unshift({ text: (data.input_text || '').slice(0, 300), verdict: data.verdict, score: data.credibility_score, date: new Date().toLocaleString() }); localStorage.setItem('guest_history', JSON.stringify(gh.slice(0, 50))); } catch (e) {}{% endif %}
             const isReal = data.verdict === 'REAL';
             const isNoData = data.verdict === 'NO_DATA';
             ['ai-box','lang-box','source-box','india-box','factcheck-box','latest-news-box','cricket-box'].forEach(id => {
