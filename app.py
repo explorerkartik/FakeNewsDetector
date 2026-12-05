@@ -1443,6 +1443,10 @@ def voice_assistant():
         reply = "यह खबर फर्जी लग रही है। " + reason_hi
     return jsonify({"reply": reply})
 
+@app.route('/voice')
+def voice_page():
+    return render_template('voice.html')
+
 # ─────────────────────────────────────────────────────────────────────────────
 #  HINDI UI – language preference API
 # ─────────────────────────────────────────────────────────────────────────────
