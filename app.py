@@ -894,7 +894,6 @@ def logout():
     return redirect('/')
 
 @app.route('/detector')
-@login_required
 def detector():
     return render_template('detector.html')
 
