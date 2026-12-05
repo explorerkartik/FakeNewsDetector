@@ -264,12 +264,12 @@ STATEMENT TO VERIFY:
 {grounding_context}
 
 IMPORTANT RULES:
-1. If the statement contains CORRECT, VERIFIABLE FACTS -> verdict must be "REAL" with credibility_score 85-100
-2. If the statement is PARTIALLY correct -> verdict "REAL" with score 60-80
-3. If the statement contains CLEARLY FALSE information -> verdict "FAKE" with score 0-40
-4. If the statement is unverifiable opinion -> score 45-65
-5. DO NOT be biased toward FAKE - most factual statements are REAL
-6. If LIVE NEWS EVIDENCE or FACT-CHECK API RESULTS are provided above, PRIORITIZE them over your internal knowledge base — they are more current.
+1. Judge ONLY from the evidence available: the INDIAN KNOWLEDGE BASE below, LIVE NEWS EVIDENCE and FACT-CHECK API RESULTS. Do NOT judge from your own memory.
+2. If the evidence clearly CONFIRMS the statement -> verdict "REAL" with credibility_score 85-100
+3. If the evidence clearly CONTRADICTS the statement -> verdict "FAKE" with credibility_score 0-40
+4. If the evidence is missing, unrelated or unclear -> verdict "NO_DATA" with credibility_score 50. Absence of evidence is NOT proof of fake. NEVER guess.
+5. Unverifiable opinions or predictions -> verdict "NO_DATA"
+6. If LIVE NEWS EVIDENCE or FACT-CHECK API RESULTS are provided above, PRIORITIZE them over the knowledge base, they are more current.
 
 INDIAN KNOWLEDGE BASE (Updated till June 2026):
 
@@ -314,7 +314,7 @@ these events are confirmed and dated. Do not mark a statement FAKE merely becaus
 
 Respond ONLY in this exact JSON format (no markdown, no extra text):
 {{
-    "verdict": "REAL",
+    "verdict": "REAL or FAKE or NO_DATA",
     "credibility_score": 95,
     "confidence": 95,
     "reason": "Brief explanation in 1-2 sentences",
@@ -324,7 +324,7 @@ Respond ONLY in this exact JSON format (no markdown, no extra text):
         response = groq_client.chat.completions.create(
             model="openai/gpt-oss-120b",
             messages=[{"role": "user", "content": prompt}],
-            max_tokens=500,
+            max_tokens=1500,
             temperature=0.1
         )
 
@@ -341,10 +341,14 @@ Respond ONLY in this exact JSON format (no markdown, no extra text):
 
         result = json.loads(response_text)
 
+        verdict = str(result.get('verdict', 'NO_DATA')).upper().strip()
+        if verdict not in ('REAL', 'FAKE', 'NO_DATA'):
+            verdict = 'NO_DATA'
+
         return {
-            'verdict': result.get('verdict', 'REAL'),
-            'credibility_score': int(result.get('credibility_score', 70)),
-            'confidence': float(result.get('confidence', 70)),
+            'verdict': verdict,
+            'credibility_score': int(result.get('credibility_score', 50)),
+            'confidence': float(result.get('confidence', 50)),
             'reason': result.get('reason', ''),
             'gemini_facts': result.get('facts', [])
         }
@@ -929,10 +933,11 @@ def detect():
         gemini_reason     = groq_result['reason']
         gemini_facts      = groq_result['gemini_facts']
     else:
-        prediction        = model.predict([english_text])[0]
-        confidence        = max(model.predict_proba([english_text])[0]) * 100
-        credibility_score = int(confidence) if prediction == 'REAL' else int(100 - confidence)
-        gemini_reason     = ''
+        # AI fail hua to ML model se guess nahi karenge
+        prediction        = 'NO_DATA'
+        credibility_score = 50
+        confidence        = 0
+        gemini_reason     = 'Verification abhi nahi ho paya. Thodi der baad try karein.'
         gemini_facts      = []
 
     # ── Indian Facts: ab sirf DISPLAY ke liye, verdict/score ko affect nahi karta ──
@@ -942,14 +947,17 @@ def detect():
     source_credibility = {}
     if url:
         reputation = check_source_reputation(url)
-        if reputation.get('tier') == 3:
-            credibility_score = max(0, credibility_score - 20)
         source_credibility = get_source_credibility(url)
-        if source_credibility.get('label') == 'Trusted':
-            credibility_score = min(100, credibility_score + 5)
-        elif source_credibility.get('label') == 'Unreliable':
-            credibility_score = max(0, credibility_score - 25)
-
+        # NO_DATA me score adjust nahi karte
+        if prediction != 'NO_DATA':
+            if reputation.get('tier') == 3:
+                credibility_score = max(0, credibility_score - 20)
+            if source_credibility.get('label') == 'Trusted':
+                credibility_score = min(100, credibility_score + 5)
+            elif source_credibility.get('label') == 'Unreliable':
+                credibility_score = max(0, credibility_score - 25)
+                
+                
     # ── SCAM / PHISHING PATTERN CHECK ─────────────────────────────────────────
     scam_result = detect_scam_patterns(f"{text} {english_text}")
     if scam_result['is_scam']:
@@ -1366,17 +1374,19 @@ def whatsapp_webhook():
             verdict = result['verdict']
             score   = result['credibility_score']
             reason  = result['reason']
-            icon    = '✅' if verdict == 'REAL' else '❌'
+            icon    = {'REAL': '✅', 'FAKE': '❌'}.get(verdict, '❓')
+            title   = 'NO DATA FOUND' if verdict == 'NO_DATA' else f'{verdict} NEWS'
+            score_line = '' if verdict == 'NO_DATA' else f"📊 Credibility Score: *{score}/100*\n\n"
             reply_text = (
-                f"{icon} *{verdict} NEWS*\n"
-                f"📊 Credibility Score: *{score}/100*\n\n"
+                f"{icon} *{title}*\n"
+                f"{score_line}"
                 f"💡 {reason}\n\n"
                 f"_Powered by FakeNews Detector 🔍_\n"
                 f"_Visit: https://fakenewsdetector-aew9.onrender.com_"
             )
         else:
             reply_text = "❓ Analysis failed. Please try again or visit our website."
-
+            
         wa_response = requests.post(
             f"https://graph.facebook.com/v18.0/{WHATSAPP_PHONE_ID}/messages",
             headers={"Authorization": f"Bearer {WHATSAPP_TOKEN}", "Content-Type": "application/json"},

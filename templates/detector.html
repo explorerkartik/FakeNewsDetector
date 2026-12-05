@@ -93,6 +93,7 @@
         .verdict-banner{border-radius:14px;padding:20px 22px;display:flex;align-items:center;gap:16px;margin-bottom:16px;}
         .verdict-banner.real{background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.25);}
         .verdict-banner.fake{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.25);}
+        .verdict-banner.nodata{background:rgba(234,179,8,0.1);border:1px solid rgba(234,179,8,0.25);}
         .verdict-emoji{font-size:2.4rem;}.verdict-text h2{font-size:1.4rem;font-weight:800;}
         .verdict-text p{color:var(--text-muted);font-size:0.85rem;margin-top:2px;}
         .gauge-wrap{text-align:center;margin:16px 0;}
@@ -567,20 +568,21 @@
             setTextLiveStatus('Updated just now');
             _lastResult = { verdict: data.verdict, credibility_score: data.credibility_score, confidence: data.confidence, share_id: data.share_id, input_text: data.input_text, reason: data.gemini_reason, facts: data.gemini_facts, detected_lang: data.detected_lang, fact_results: data.fact_results, source_label: data.reputation?.label || 'N/A', share_url: data.share_url };
             const isReal = data.verdict === 'REAL';
+            const isNoData = data.verdict === 'NO_DATA';
             ['ai-box','lang-box','source-box','india-box','factcheck-box','latest-news-box','cricket-box'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.style.display = 'none';
             });
-            document.getElementById('verdict-banner').className = 'verdict-banner ' + (isReal ? 'real' : 'fake');
-            document.getElementById('verdict-emoji').textContent = isReal ? '✅' : '❌';
-            document.getElementById('verdict-text').textContent  = isReal ? 'REAL NEWS' : 'FAKE NEWS';
-            document.getElementById('verdict-sub').textContent   = 'Confidence: ' + data.confidence + '%';
+            document.getElementById('verdict-banner').className = 'verdict-banner ' + (isNoData ? 'nodata' : (isReal ? 'real' : 'fake'));
+            document.getElementById('verdict-emoji').textContent = isNoData ? '❓' : (isReal ? '✅' : '❌');
+            document.getElementById('verdict-text').textContent  = isNoData ? 'NO DATA FOUND' : (isReal ? 'REAL NEWS' : 'FAKE NEWS');
+            document.getElementById('verdict-sub').textContent   = isNoData ? 'Koi bharosemand data nahi mila, verify nahi ho saka' : ('Confidence: ' + data.confidence + '%');
             const score = data.credibility_score;
             const bar = document.getElementById('gauge-bar');
-            bar.style.background = isReal ? 'linear-gradient(90deg,#10b981,#34d399)' : 'linear-gradient(90deg,#ef4444,#f87171)';
-            setTimeout(() => { bar.style.width = score + '%'; }, 100);
+            bar.style.background = isNoData ? 'linear-gradient(90deg,#6b7280,#9ca3af)' : (isReal ? 'linear-gradient(90deg,#10b981,#34d399)' : 'linear-gradient(90deg,#ef4444,#f87171)');
+            setTimeout(() => { bar.style.width = (isNoData ? 0 : score) + '%'; }, 100);
             const scoreEl = document.getElementById('gauge-score');
-            scoreEl.textContent = score + '/100'; scoreEl.style.color = isReal ? '#34d399' : '#f87171';
+            scoreEl.textContent = isNoData ? 'N/A' : (score + '/100'); scoreEl.style.color = isNoData ? '#9ca3af' : (isReal ? '#34d399' : '#f87171');
             if (data.gemini_reason) { document.getElementById('ai-reason').textContent = data.gemini_reason; const fe = document.getElementById('ai-facts'); fe.innerHTML = ''; (data.gemini_facts||[]).forEach(f => { fe.innerHTML += `<div class="fact-item">${f}</div>`; }); document.getElementById('ai-box').style.display = 'block'; }
             if (data.detected_lang && data.detected_lang !== 'English') { document.getElementById('lang-name').textContent = data.detected_lang; document.getElementById('lang-box').style.display = 'block'; }
             if (data.reputation && data.reputation.found) { const rep = data.reputation; const sl = document.getElementById('source-label'); sl.textContent = rep.label; sl.className = 'source-badge ' + (rep.tier===1?'source-green':rep.tier===2?'source-yellow':'source-red'); document.getElementById('source-desc').textContent = rep.desc; document.getElementById('source-box').style.display = 'block'; }
