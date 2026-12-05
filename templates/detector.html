@@ -223,9 +223,9 @@
     </div>
     <div class="mode-tabs">
         <button class="mode-tab active" id="tab-text-btn" onclick="setMode('text')">📝 Text / URL</button>
-        <button class="mode-tab" id="tab-bulk-btn" onclick="setMode('bulk')">Bulk</button>
-        <button class="mode-tab" id="tab-compare-btn" onclick="setMode('compare')">Compare</button>
-        <button class="mode-tab" id="tab-clickbait-btn" onclick="setMode('clickbait')">Clickbait</button>
+        <button class="mode-tab" id="tab-bulk-btn" onclick="setMode('bulk')" {% if not show_hidden_features %}style="display:none"{% endif %}>Bulk</button>
+        <button class="mode-tab" id="tab-compare-btn" onclick="setMode('compare')" {% if not show_hidden_features %}style="display:none"{% endif %}>Compare</button>
+        <button class="mode-tab" id="tab-clickbait-btn" onclick="setMode('clickbait')" {% if not show_hidden_features %}style="display:none"{% endif %}>Clickbait</button>
         <button class="mode-tab" id="tab-image-btn" onclick="setMode('image')">🖼️ Image</button>
         <button class="mode-tab" id="tab-video-btn" onclick="setMode('video')">🎥 Video</button>
         <button class="mode-tab voice-tab" id="tab-voice-btn" onclick="return activateVoiceMode(event)">🎙️ Voice</button>

@@ -30,6 +30,13 @@ bcrypt = Bcrypt(app)
 login_manager = LoginManager(app)
 login_manager.login_view = 'login'
 
+
+SHOW_HIDDEN_FEATURES = False   # True karega to Bulk/Compare/Clickbait wapas dikhenge
+
+@app.context_processor
+def inject_flags():
+    return {"show_hidden_features": SHOW_HIDDEN_FEATURES}
+
 # ── FLASK-MAIL CONFIG (Gmail SMTP – FREE) ─────────────────────────────────────
 app.config['MAIL_SERVER'] = 'smtp.gmail.com'
 app.config['MAIL_PORT'] = 587
