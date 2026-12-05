@@ -1403,19 +1403,31 @@ def whatsapp_webhook():
 # ─────────────────────────────────────────────────────────────────────────────
 @app.route('/api/voice', methods=['POST'])
 def voice_assistant():
-    data         = request.get_json()
-    user_message = data.get('message', '')
+    data         = request.get_json(silent=True) or {}
+    user_message = data.get('message', '').strip()
     if not user_message:
         return jsonify({"reply": "Kuch suna nahi, dobara boliye"})
-    response = groq_client.chat.completions.create(
-        model="openai/gpt-oss-120b",
-        messages=[
-            {"role": "system", "content": "Tum ek Fake News Detector assistant ho. User jo bhi news bolega, tum analyze karke batao ki wo fake hai ya real. Chhota aur clear jawab do Hindi mein."},
-            {"role": "user", "content": user_message}
-        ],
-        max_tokens=150
-    )
-    reply = response.choices[0].message.content
+
+    try:
+        english_text, _ = translate_to_english(user_message)
+        fact_results = check_facts(english_text)
+        latest_news  = fetch_latest_news(english_text)
+        result = analyze_with_groq(english_text, latest_news=latest_news, fact_results=fact_results)
+    except Exception as e:
+        print(f"Voice error: {e}")
+        result = None
+
+    if not result:
+        return jsonify({"reply": "Abhi verify nahi ho paya, thodi der baad dobara try karein."})
+
+    verdict = result['verdict']
+    reason  = result.get('reason', '')
+    if verdict == 'REAL':
+        reply = f"Ye news sahi lag rahi hai. {reason}"
+    elif verdict == 'FAKE':
+        reply = f"Ye news fake lag rahi hai. {reason}"
+    else:
+        reply = "Is news ke liye koi bharosemand data nahi mila, isliye main ise na real keh sakta hoon na fake."
     return jsonify({"reply": reply})
 
 @app.route('/voice')
