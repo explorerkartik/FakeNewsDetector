@@ -932,12 +932,26 @@ def detect():
         gemini_reason     = groq_result['reason']
         gemini_facts      = groq_result['gemini_facts']
     else:
-        # AI fail hua to ML model se guess nahi karenge
-        prediction        = 'NO_DATA'
-        credibility_score = 50
-        confidence        = 0
-        gemini_reason     = 'Verification abhi nahi ho paya. Thodi der baad try karein.'
-        gemini_facts      = []
+        # Groq failed: use the existing trained text classification pipeline.
+        # ML confidence is not independent factual verification.
+        try:
+            cleaned = english_text.lower().strip()
+            prediction = str(model.predict([cleaned])[0]).upper().strip()
+            if prediction not in ('REAL', 'FAKE'):
+                raise ValueError('Unexpected ML prediction label')
+            probabilities = model.predict_proba([cleaned])[0]
+            confidence = round(float(max(probabilities)) * 100, 2)
+            credibility_score = round(confidence if prediction == 'REAL' else 100 - confidence)
+            gemini_reason = ('Groq AI is unavailable. This result is an ML fallback prediction '
+                             'based on learned text patterns, not verified live facts.')
+            gemini_facts = []
+        except Exception as ml_error:
+            print(f"ML fallback error: {ml_error}")
+            prediction        = 'NO_DATA'
+            credibility_score = 50
+            confidence        = 0
+            gemini_reason     = 'Verification abhi nahi ho paya. Thodi der baad try karein.'
+            gemini_facts      = []
 
     # ── Indian Facts: ab sirf DISPLAY ke liye, verdict/score ko affect nahi karta ──
     indian_facts_matched = check_indian_facts(english_text)
