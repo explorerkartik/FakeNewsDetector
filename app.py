@@ -995,7 +995,7 @@ def detect():
     scam_result = detect_scam_patterns(f"{text} {english_text}")
     # Scam warnings remain visible, but do not override factual verdicts.
 
-    cricket_scores = get_cricket_scores() if is_cricket_news(text) else []
+    cricket_scores = []
 
     share_id = None
     try:
