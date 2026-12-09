@@ -998,24 +998,39 @@ def detect():
     cricket_scores = []
 
     share_id = None
+    db = None
     try:
-        db  = get_db()
+        db = get_db()
         cur = dict_cursor(db)
-        if current_user.is_authenticated:
+        new_share_id = str(uuid.uuid4())
+        cur.execute(
+            """INSERT INTO shared_results (share_id, input_text, verdict, credibility_score, reason)
+               VALUES (%s,%s,%s,%s,%s)""",
+            (new_share_id, text[:500], prediction, credibility_score, gemini_reason)
+        )
+        db.commit()
+        share_id = new_share_id
+    except Exception:
+        app.logger.exception("Could not save shared result")
+    finally:
+        if db is not None:
+            db.close()
+
+    if current_user.is_authenticated:
+        db = None
+        try:
+            db = get_db()
+            cur = db.cursor()
             cur.execute(
                 "INSERT INTO analysis_history (user_id, input_text, verdict, credibility_score) VALUES (%s,%s,%s,%s)",
                 (current_user.id, text[:500], prediction, credibility_score)
             )
-        cur.execute(
-            """INSERT INTO shared_results (input_text, verdict, credibility_score, reason)
-               VALUES (%s,%s,%s,%s) RETURNING share_id""",
-            (text[:500], prediction, credibility_score, gemini_reason)
-        )
-        share_id = str(cur.fetchone()['share_id'])
-        db.commit()
-        db.close()
-    except:
-        pass
+            db.commit()
+        except Exception:
+            app.logger.exception("Could not save analysis history")
+        finally:
+            if db is not None:
+                db.close()
 
     return jsonify({
         'ml_prediction':     groq_result.get('ml_prediction'),
