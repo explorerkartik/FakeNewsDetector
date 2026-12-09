@@ -514,7 +514,7 @@ def check_facts(text):
         for claim in data.get('claims', [])[:3]:
             review = claim.get('claimReview', [{}])[0]
             results.append({
-                'text':   claim.get('text', '')[:120],
+                'text':   claim.get('text', ''),
                 'rating': review.get('textualRating', 'Unknown'),
                 'source': review.get('publisher', {}).get('name', ''),
                 'url':    review.get('url', '')
@@ -667,13 +667,15 @@ def generate_pdf_report(data: dict) -> bytes:
     verdict = data.get('verdict', 'UNKNOWN')
     score   = data.get('credibility_score', 0)
     is_real = verdict == 'REAL'
-    if is_real:
+    if verdict not in ('REAL', 'FAKE'):
+        pdf.set_fill_color(110, 110, 110)
+    elif is_real:
         pdf.set_fill_color(40, 167, 69)
     else:
         pdf.set_fill_color(220, 53, 69)
     pdf.set_text_color(255, 255, 255)
     pdf.set_font('Helvetica', 'B', 14)
-    label = 'REAL NEWS' if is_real else 'FAKE NEWS'
+    label = 'REAL NEWS' if is_real else ('FAKE NEWS' if verdict == 'FAKE' else 'NO DATA FOUND')
     pdf.cell(0, 12, f'Verdict: {label}', align='C', fill=True, new_x="LMARGIN", new_y="NEXT")
     pdf.ln(4)
 
@@ -904,6 +906,40 @@ def free_detector():
 # ─────────────────────────────────────────────────────────────────────────────
 #  MAIN DETECT
 # ─────────────────────────────────────────────────────────────────────────────
+def conservative_ml_fallback(text, fact_results):
+    """ML is advisory; only an exact reviewed claim can support a verdict."""
+    result = {'verdict': 'NO_DATA', 'credibility_score': 50,
+              'confidence': 0, 'reason': 'No data found: insufficient reliable evidence.',
+              'gemini_facts': [], 'ml_prediction': None}
+    try:
+        label = str(model.predict([text.lower().strip()])[0]).upper()
+        if label in ('REAL', 'FAKE'):
+            result['ml_prediction'] = label
+    except Exception as e:
+        print(f"ML fallback error: {e}")
+    def normalize(value):
+        return ' '.join(value.casefold().split()).rstrip('.!?')
+    matches = []
+    for item in fact_results or []:
+        claim = item.get('text', '')
+        if not claim or normalize(claim) != normalize(text):
+            continue
+        if not item.get('source') or not item.get('url'):
+            continue
+        rating = normalize(item.get('rating', ''))
+        if rating in ('true', 'correct', 'real', 'accurate'):
+            matches.append(('REAL', item))
+        elif rating in ('false', 'fake', 'incorrect'):
+            matches.append(('FAKE', item))
+    labels = {label for label, _ in matches}
+    if len(labels) == 1 and result['ml_prediction'] in labels:
+        label = result['ml_prediction']
+        result.update(verdict=label, credibility_score=85 if label == 'REAL' else 20,
+                      reason='Fallback: exact fact-check match agrees with the ML prediction.',
+                      gemini_facts=[f"{item['source']}: {item['rating']} ({item['url']})" for _, item in matches])
+    return result
+
+
 @app.route('/detect', methods=['POST'])
 def detect():
     text = request.form.get('news_text', '')
@@ -925,33 +961,17 @@ def detect():
     latest_news  = fetch_latest_news(english_text)
     groq_result  = analyze_with_groq(english_text, latest_news=latest_news, fact_results=fact_results)
 
-    if groq_result:
-        prediction        = groq_result['verdict']
-        credibility_score = groq_result['credibility_score']
-        confidence        = groq_result['confidence']
-        gemini_reason     = groq_result['reason']
-        gemini_facts      = groq_result['gemini_facts']
-    else:
-        # Groq failed: use the existing trained text classification pipeline.
-        # ML confidence is not independent factual verification.
-        try:
-            cleaned = english_text.lower().strip()
-            prediction = str(model.predict([cleaned])[0]).upper().strip()
-            if prediction not in ('REAL', 'FAKE'):
-                raise ValueError('Unexpected ML prediction label')
-            probabilities = model.predict_proba([cleaned])[0]
-            confidence = round(float(max(probabilities)) * 100, 2)
-            credibility_score = round(confidence if prediction == 'REAL' else 100 - confidence)
-            gemini_reason = ('Groq AI is unavailable. This result is an ML fallback prediction '
-                             'based on learned text patterns, not verified live facts.')
-            gemini_facts = []
-        except Exception as ml_error:
-            print(f"ML fallback error: {ml_error}")
-            prediction        = 'NO_DATA'
-            credibility_score = 50
-            confidence        = 0
-            gemini_reason     = 'Verification abhi nahi ho paya. Thodi der baad try karein.'
-            gemini_facts      = []
+    # A successful NO_DATA verdict must never be replaced by an ML guess.
+    if groq_result is None:
+        groq_result = conservative_ml_fallback(english_text, fact_results)
+    prediction        = groq_result['verdict']
+    credibility_score = groq_result['credibility_score']
+    confidence        = groq_result['confidence']
+    gemini_reason     = groq_result['reason']
+    gemini_facts      = groq_result['gemini_facts']
+    if prediction == 'NO_DATA':
+        credibility_score = 50
+        confidence = 0
 
     # ── Indian Facts: ab sirf DISPLAY ke liye, verdict/score ko affect nahi karta ──
     indian_facts_matched = check_indian_facts(english_text)
@@ -973,10 +993,7 @@ def detect():
                 
     # ── SCAM / PHISHING PATTERN CHECK ─────────────────────────────────────────
     scam_result = detect_scam_patterns(f"{text} {english_text}")
-    if scam_result['is_scam']:
-        credibility_score = max(0, credibility_score - scam_result['risk_score'] // 2)
-        if scam_result['risk_score'] >= 60:
-            prediction = 'FAKE'
+    # Scam warnings remain visible, but do not override factual verdicts.
 
     cricket_scores = get_cricket_scores() if is_cricket_news(text) else []
 
@@ -1001,6 +1018,7 @@ def detect():
         pass
 
     return jsonify({
+        'ml_prediction':     groq_result.get('ml_prediction'),
         'verdict':           prediction,
         'credibility_score': credibility_score,
         'confidence':        round(confidence, 2),
