@@ -1,872 +1,1755 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FakeNews Detector - AI Powered Fact Checker</title>
-    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <style>
-{%- raw -%}
-        :root { --p1:#7c3aed;--p2:#2563eb;--p3:#a78bfa;--p4:#60a5fa;--bg:#06030f;--bg2:#0d0620;--sidebar-w:72px;--topbar-h:60px;--glass:rgba(255,255,255,0.04);--glass-border:rgba(255,255,255,0.09);--glass-hover:rgba(255,255,255,0.07);--text:#f1f5f9;--text-muted:rgba(241,245,249,0.45);--text-dim:rgba(241,245,249,0.22);--green:#10b981;--red:#ef4444; }
-        *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}button,a{cursor:pointer;}
-        body{font-family:'Bricolage Grotesque',sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh;overflow-x:hidden;}
-        .bg-scene{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;}
-        .orb{position:absolute;border-radius:50%;filter:blur(90px);opacity:0.2;}
-        .orb1{width:600px;height:600px;background:radial-gradient(circle,#7c3aed,transparent 70%);top:-150px;right:-100px;}
-        .orb2{width:500px;height:500px;background:radial-gradient(circle,#2563eb,transparent 70%);bottom:0;left:-120px;}
-        .grid-bg{position:absolute;inset:0;background-image:linear-gradient(rgba(167,139,250,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(167,139,250,0.025) 1px,transparent 1px);background-size:60px 60px;}
-        .sidebar{width:var(--sidebar-w);background:rgba(6,3,15,0.9);border-right:1px solid var(--glass-border);display:flex;flex-direction:column;align-items:center;padding:14px 0;position:fixed;top:0;left:0;height:100vh;z-index:200;backdrop-filter:blur(24px);}
-        .sidebar-logo{width:42px;height:42px;background:linear-gradient(135deg,var(--p1),var(--p2));border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;margin-bottom:20px;box-shadow:0 4px 20px rgba(124,58,237,0.4);}
-        .sidebar-divider{width:36px;height:1px;background:var(--glass-border);margin:6px 0;}
-        .sidebar-item{width:56px;padding:9px 6px;border-radius:12px;cursor:pointer;transition:all 0.2s;text-align:center;margin-bottom:3px;text-decoration:none;color:var(--text-muted);border:1px solid transparent;}
-        .sidebar-item:hover{background:var(--glass-hover);color:var(--text);border-color:var(--glass-border);}
-        .sidebar-item.active{background:rgba(124,58,237,0.2);color:white;border-color:rgba(124,58,237,0.3);}
-        .sidebar-item .s-icon{font-size:1.3rem;display:block;margin-bottom:3px;}
-        .sidebar-item .s-label{font-size:0.58rem;display:block;line-height:1.2;font-weight:600;font-family:'DM Mono',monospace;}
-        .sidebar-bottom{margin-top:auto;}
-        .topbar{position:fixed;top:0;left:var(--sidebar-w);right:0;height:var(--topbar-h);background:rgba(6,3,15,0.88);backdrop-filter:blur(24px);border-bottom:1px solid var(--glass-border);display:flex;align-items:center;justify-content:space-between;padding:0 28px;z-index:150;}
-        .topbar-left{display:flex;align-items:center;gap:12px;}
-        .topbar-title{font-size:0.95rem;font-weight:800;color:white;}
-        .topbar-title span{color:var(--p3);}
-        .topbar-subtitle{font-size:0.72rem;color:var(--text-muted);font-family:'DM Mono',monospace;}
-        .topbar-right{display:flex;align-items:center;gap:10px;}
-        .topbar-btn{padding:7px 16px;border-radius:100px;font-size:0.75rem;font-weight:600;cursor:pointer;text-decoration:none;transition:all 0.2s;font-family:inherit;}
-        .btn-history{background:var(--glass);color:var(--text-muted);border:1px solid var(--glass-border);}
-        .btn-history:hover{color:white;border-color:var(--p3);}
-        .btn-chatbot{background:rgba(124,58,237,0.15);color:var(--p3);border:1px solid rgba(124,58,237,0.25);}
-        .btn-chatbot:hover{background:rgba(124,58,237,0.25);}
-        .btn-voice-top{background:rgba(20,184,166,0.12);color:#2dd4bf;border:1px solid rgba(20,184,166,0.25);}
-        .btn-voice-top:hover{background:rgba(20,184,166,0.22);}
-        .btn-logout{background:rgba(239,68,68,0.1);color:#f87171;border:1px solid rgba(239,68,68,0.2);}
-        .btn-logout:hover{background:rgba(239,68,68,0.2);}
-        .main{margin-left:var(--sidebar-w);margin-top:var(--topbar-h);flex:1;display:flex;min-height:calc(100vh - var(--topbar-h));position:relative;z-index:1;}
-        .center-panel{flex:1;padding:24px;max-width:calc(100% - 300px);}
-        .page-header{margin-bottom:20px;}
-        .page-header h1{font-size:1.7rem;font-weight:800;letter-spacing:-0.5px;}
-        .page-header h1 span{background:linear-gradient(135deg,var(--p3),var(--p4));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
-        .page-header p{color:var(--text-muted);font-size:0.85rem;margin-top:4px;}
-        .mode-tabs{display:flex;gap:6px;margin-bottom:18px;background:var(--glass);border:1px solid var(--glass-border);border-radius:14px;padding:5px;backdrop-filter:blur(20px);}
-        .mode-tab{flex:1;padding:10px 10px;border-radius:10px;border:none;background:transparent;color:var(--text-muted);font-size:0.82rem;font-weight:600;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;}
-        .mode-tab.active{background:linear-gradient(135deg,var(--p1),var(--p2));color:white;box-shadow:0 4px 16px rgba(124,58,237,0.4);}
-        .mode-tab:hover:not(.active){background:var(--glass-hover);color:white;}
-        .mode-tab.voice-tab.active{background:linear-gradient(135deg,#0f6e56,#1d9e75);box-shadow:0 4px 16px rgba(20,184,166,0.4);}
-        .input-card{background:var(--glass);border:1px solid var(--glass-border);border-radius:18px;overflow:hidden;margin-bottom:16px;backdrop-filter:blur(24px);}
-        .input-card-header{padding:14px 18px;border-bottom:1px solid var(--glass-border);display:flex;align-items:center;justify-content:space-between;}
-        .input-card-header span{font-size:0.8rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:1px;font-family:'DM Mono',monospace;}
-        .tab-content{display:none;}.tab-content.active{display:block;}
-        textarea.main-input{width:100%;min-height:160px;padding:18px;background:transparent;border:none;color:var(--text);font-size:0.92rem;font-family:inherit;resize:none;outline:none;line-height:1.7;}
-        textarea.main-input::placeholder{color:var(--text-dim);}
-        .url-input-wrap{padding:12px 18px;border-top:1px solid var(--glass-border);display:flex;gap:10px;align-items:center;}
-        .url-input{flex:1;padding:10px 14px;background:rgba(255,255,255,0.04);border:1px solid var(--glass-border);border-radius:10px;color:var(--text);font-size:0.85rem;outline:none;font-family:inherit;transition:border-color 0.2s;}
-        .url-input:focus{border-color:var(--p3);background:rgba(167,139,250,0.06);}
-        .url-input::placeholder{color:var(--text-dim);}
-        .upload-area{margin:18px;border:2px dashed rgba(124,58,237,0.25);border-radius:14px;padding:40px 20px;text-align:center;cursor:pointer;transition:all 0.25s;position:relative;}
-        .upload-area:hover{border-color:var(--p3);background:rgba(124,58,237,0.05);}
-        .upload-area input[type="file"]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
-        .upload-icon{font-size:2.5rem;margin-bottom:10px;opacity:0.6;}
-        .upload-area h3{color:white;font-size:0.95rem;margin-bottom:6px;}
-        .upload-area p{color:var(--text-muted);font-size:0.78rem;}
-        .preview-wrap{margin:0 18px 18px;display:none;}
-        .preview-wrap img,.preview-wrap video{width:100%;max-height:200px;object-fit:contain;border-radius:10px;border:1px solid var(--glass-border);background:rgba(0,0,0,0.3);}
-        .preview-name{font-size:0.75rem;color:var(--text-muted);margin-top:6px;text-align:center;font-family:'DM Mono',monospace;}
-        .action-bar{padding:12px 18px;border-top:1px solid var(--glass-border);display:flex;align-items:center;justify-content:space-between;}
-        .action-bar-left{display:flex;gap:8px;flex-wrap:wrap;}
-        .action-chip{padding:5px 12px;background:rgba(167,139,250,0.08);border:1px solid rgba(167,139,250,0.15);border-radius:100px;font-size:0.72rem;color:var(--p3);font-family:'DM Mono',monospace;}
-        .analyze-btn{padding:11px 26px;background:linear-gradient(135deg,var(--p1),var(--p2));border:none;border-radius:100px;color:white;font-size:0.88rem;font-weight:700;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;gap:8px;font-family:inherit;box-shadow:0 4px 20px rgba(124,58,237,0.35);}
-        .analyze-btn:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(124,58,237,0.5);}
-        .analyze-btn:disabled{opacity:0.5;cursor:not-allowed;transform:none;box-shadow:none;}
-        .voice-container{padding:36px 24px;text-align:center;}
-        .voice-orb{width:130px;height:130px;border-radius:50%;background:rgba(13,13,74,0.6);border:3px solid rgba(124,58,237,0.5);display:flex;align-items:center;justify-content:center;font-size:2.8rem;cursor:pointer;transition:all 0.3s;margin:0 auto 20px;box-shadow:0 0 30px rgba(124,58,237,0.2);position:relative;}
-        .voice-orb::before{content:'';position:absolute;inset:-6px;border-radius:50%;border:1px dashed rgba(167,139,250,0.2);animation:rotateSlow 20s linear infinite;}
-        @keyframes rotateSlow{to{transform:rotate(360deg);}}
-        .voice-orb.listening{background:rgba(13,13,74,0.8);border-color:#00aaff;box-shadow:0 0 50px #00aaff60;transform:scale(1.08);}
-        .voice-orb.speaking{background:rgba(26,13,46,0.8);border-color:var(--p1);box-shadow:0 0 50px rgba(124,58,237,0.5);}
-        .voice-status{font-size:0.88rem;color:var(--text-muted);margin-bottom:6px;}
-        .voice-transcript{font-size:0.78rem;color:var(--text-muted);min-height:20px;margin-bottom:14px;font-family:'DM Mono',monospace;}
-        .voice-response{background:rgba(255,255,255,0.04);border:1px solid var(--glass-border);border-radius:14px;padding:16px;font-size:0.88rem;color:var(--text);line-height:1.7;min-height:60px;margin-bottom:20px;text-align:left;}
-        .voice-hold-btn{padding:13px 36px;background:rgba(20,184,166,0.12);border:2px solid rgba(20,184,166,0.4);border-radius:100px;color:#2dd4bf;font-size:0.92rem;font-weight:700;cursor:pointer;transition:all 0.3s;font-family:inherit;}
-        .voice-hold-btn:hover,.voice-hold-btn.active{background:rgba(20,184,166,0.25);color:white;box-shadow:0 0 24px rgba(20,184,166,0.4);}
-        .voice-tip{font-size:0.7rem;color:var(--text-dim);margin-top:12px;font-family:'DM Mono',monospace;}
-        .result-card{background:var(--glass);border:1px solid var(--glass-border);border-radius:18px;padding:20px;margin-bottom:14px;display:none;animation:fadeIn 0.4s ease;backdrop-filter:blur(20px);}
-        .result-card.show{display:block;}
-        @keyframes fadeIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
-        .verdict-banner{border-radius:14px;padding:20px 22px;display:flex;align-items:center;gap:16px;margin-bottom:16px;}
-        .verdict-banner.real{background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.25);}
-        .verdict-banner.fake{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.25);}
-        .verdict-banner.nodata{background:rgba(234,179,8,0.1);border:1px solid rgba(234,179,8,0.25);}
-        .verdict-emoji{font-size:2.4rem;}.verdict-text h2{font-size:1.4rem;font-weight:800;}
-        .verdict-text p{color:var(--text-muted);font-size:0.85rem;margin-top:2px;}
-        .gauge-wrap{text-align:center;margin:16px 0;}
-        .gauge-label{font-size:0.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;font-family:'DM Mono',monospace;}
-        .gauge-bar-bg{background:rgba(255,255,255,0.06);border-radius:10px;height:10px;overflow:hidden;}
-        .gauge-bar{height:100%;border-radius:10px;transition:width 1s ease;width:0%;}
-        .gauge-score{font-size:2rem;font-weight:900;margin-top:8px;}
-        .info-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;}
-        .info-box{background:rgba(255,255,255,0.03);border:1px solid var(--glass-border);border-radius:12px;padding:14px;}
-        .info-box h4{font-size:0.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;font-family:'DM Mono',monospace;}
-        .info-box p{font-size:0.85rem;color:var(--text);line-height:1.5;}
-        .fact-item{padding:7px 0;border-bottom:1px solid var(--glass-border);font-size:0.82rem;color:var(--text-muted);}
-        .fact-item:last-child{border-bottom:none;}.fact-item::before{content:'✦ ';color:var(--p3);}
-        .cricket-match{background:rgba(16,185,129,0.07);border:1px solid rgba(16,185,129,0.15);border-radius:10px;padding:12px;margin-bottom:8px;}
-        .cricket-match h4{font-size:0.85rem;font-weight:700;margin-bottom:6px;}
-        .cricket-score{display:flex;gap:8px;flex-wrap:wrap;}
-        .cricket-score span{background:rgba(16,185,129,0.12);color:#34d399;padding:2px 10px;border-radius:6px;font-size:0.75rem;font-family:'DM Mono',monospace;}
-        .cricket-status{font-size:0.72rem;color:var(--text-muted);margin-top:4px;}
-        .lang-badge{display:inline-block;background:rgba(124,58,237,0.15);border:1px solid rgba(124,58,237,0.25);color:var(--p3);padding:3px 10px;border-radius:8px;font-size:0.78rem;}
-        .source-badge{padding:4px 12px;border-radius:8px;font-size:0.78rem;font-weight:600;display:inline-block;}
-        .source-green{background:rgba(16,185,129,0.12);color:#34d399;border:1px solid rgba(16,185,129,0.2);}
-        .source-yellow{background:rgba(245,158,11,0.12);color:#fbbf24;border:1px solid rgba(245,158,11,0.2);}
-        .source-red{background:rgba(239,68,68,0.12);color:#f87171;border:1px solid rgba(239,68,68,0.2);}
-        .feedback-bar{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;margin-top:16px;background:rgba(255,255,255,0.02);border:1px solid var(--glass-border);border-radius:14px;flex-wrap:wrap;gap:10px;}
-        .feedback-label{font-size:0.8rem;color:var(--text-muted);font-weight:600;}
-        .feedback-btns{display:flex;gap:8px;align-items:center;}
-        .fb-btn{padding:8px 20px;border-radius:100px;font-size:0.82rem;font-weight:700;cursor:pointer;transition:all 0.2s;font-family:inherit;border:1px solid;display:flex;align-items:center;gap:6px;}
-        .fb-btn-up{background:rgba(16,185,129,0.1);color:#34d399;border-color:rgba(16,185,129,0.3);}
-        .fb-btn-up:hover,.fb-btn-up.active{background:rgba(16,185,129,0.25);box-shadow:0 0 16px rgba(16,185,129,0.2);}
-        .fb-btn-down{background:rgba(239,68,68,0.1);color:#f87171;border-color:rgba(239,68,68,0.3);}
-        .fb-btn-down:hover,.fb-btn-down.active{background:rgba(239,68,68,0.25);box-shadow:0 0 16px rgba(239,68,68,0.2);}
-        .fb-btn:disabled{opacity:0.5;cursor:not-allowed;}
-        .feedback-msg{font-size:0.75rem;color:var(--text-muted);font-family:'DM Mono',monospace;}
-        .tool-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:18px;}
-        .tool-card{background:rgba(255,255,255,0.03);border:1px solid var(--glass-border);border-radius:14px;padding:14px;}
-        .tool-card h4{font-size:0.78rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;font-family:'DM Mono',monospace;}
-        .tool-card strong{display:block;font-size:1.05rem;color:white;margin-bottom:4px;}
-        .tool-card p{font-size:0.78rem;color:var(--text-muted);line-height:1.5;}
-        .tool-list{display:flex;flex-direction:column;gap:10px;padding:18px;}
-        .tool-row{background:rgba(255,255,255,0.03);border:1px solid var(--glass-border);border-radius:12px;padding:12px;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;}
-        .tool-row-title{font-size:0.86rem;color:var(--text);line-height:1.45;}
-        .tool-row-meta{font-size:0.72rem;color:var(--text-muted);margin-top:4px;font-family:'DM Mono',monospace;}
-        .risk-pill{padding:5px 10px;border-radius:100px;font-size:0.72rem;font-weight:800;font-family:'DM Mono',monospace;}
-        .risk-real{background:rgba(16,185,129,0.12);color:#34d399;border:1px solid rgba(16,185,129,0.25);}
-        .risk-fake{background:rgba(239,68,68,0.12);color:#f87171;border:1px solid rgba(239,68,68,0.25);}
-        .risk-mid{background:rgba(245,158,11,0.12);color:#fbbf24;border:1px solid rgba(245,158,11,0.25);}
-        .state-bars{padding:18px;display:flex;flex-direction:column;gap:10px;}
-        .state-bar{display:grid;grid-template-columns:120px 1fr 48px;gap:10px;align-items:center;font-size:0.78rem;color:var(--text-muted);}
-        .state-track{height:8px;border-radius:20px;background:rgba(255,255,255,0.06);overflow:hidden;}
-        .state-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,#f59e0b,#ef4444);}
-        .result-actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;}
-        .result-action-btn{padding:9px 20px;border-radius:100px;font-size:0.8rem;font-weight:700;cursor:pointer;transition:all 0.2s;font-family:inherit;border:1px solid;display:flex;align-items:center;gap:6px;text-decoration:none;}
-        .btn-share{background:rgba(124,58,237,0.12);color:var(--p3);border-color:rgba(124,58,237,0.3);}
-        .btn-share:hover{background:rgba(124,58,237,0.25);}
-        .btn-pdf{background:rgba(239,68,68,0.1);color:#f87171;border-color:rgba(239,68,68,0.25);}
-        .btn-pdf:hover{background:rgba(239,68,68,0.2);}
-        .right-panel{width:290px;min-width:290px;background:rgba(6,3,15,0.7);border-left:1px solid var(--glass-border);padding:18px 14px;position:fixed;right:0;top:var(--topbar-h);height:calc(100vh - var(--topbar-h));overflow-y:auto;backdrop-filter:blur(20px);}
-        .right-panel h3{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:12px;font-family:'DM Mono',monospace;}
-        .compare-card{border-radius:12px;padding:12px;margin-bottom:12px;}
-        .compare-card.real-c{background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.15);}
-        .compare-card.fake-c{background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.15);}
-        .compare-title{font-size:0.78rem;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:6px;}
-        .compare-title.real-t{color:#34d399;}.compare-title.fake-t{color:#f87171;}
-        .compare-item{font-size:0.74rem;color:rgba(255,255,255,0.55);padding:3px 0;display:flex;gap:6px;align-items:flex-start;line-height:1.4;}
-        .compare-item .ci{flex-shrink:0;}
-        .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;}
-        .stat-box{background:var(--glass);border:1px solid var(--glass-border);border-radius:10px;padding:12px 8px;text-align:center;}
-        .stat-box .stat-n{font-size:1.25rem;font-weight:800;background:linear-gradient(135deg,var(--p3),var(--p4));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
-        .stat-box .stat-l{font-size:0.62rem;color:var(--text-muted);margin-top:2px;line-height:1.3;font-family:'DM Mono',monospace;}
-        .tip-card{background:rgba(124,58,237,0.07);border:1px solid rgba(124,58,237,0.18);border-radius:10px;padding:12px;margin-bottom:10px;}
-        .tip-card h4{font-size:0.72rem;color:var(--p3);font-weight:700;margin-bottom:5px;}
-        .tip-card p{font-size:0.72rem;color:rgba(255,255,255,0.5);line-height:1.5;}
-        .right-divider{height:1px;background:var(--glass-border);margin:12px 0;}
-        .loading-wrap{text-align:center;padding:30px;display:none;}
-        .loading-wrap.show{display:block;}
-        .spinner{width:40px;height:40px;border:3px solid var(--glass-border);border-top-color:var(--p3);border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 12px;}
-        @keyframes spin{to{transform:rotate(360deg);}}
-        .loading-wrap p{color:var(--text-muted);font-size:0.85rem;font-family:'DM Mono',monospace;}
-        ::-webkit-scrollbar{width:5px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:rgba(167,139,250,0.2);border-radius:3px;}
-        @media(max-width:900px){.right-panel{display:none;}.center-panel{max-width:100%;}}
-        @media(max-width:600px){.sidebar{width:56px;}.main{margin-left:56px;}.topbar{left:56px;}.topbar-subtitle{display:none;}}
-{%- endraw -%}
-    </style>
-</head>
-<body>
-<div class="bg-scene"><div class="orb orb1"></div><div class="orb orb2"></div><div class="grid-bg"></div></div>
+from flask import Flask, render_template, request, jsonify, redirect, url_for, session, make_response
+from flask_bcrypt import Bcrypt
+from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user
+from flask_mail import Mail, Message
+from dotenv import load_dotenv
+from deep_translator import GoogleTranslator
+from langdetect import detect as detect_language
+from urllib.parse import urlparse
+from indian_facts import check_indian_facts, get_credibility_boost, fetch_and_store_current_affairs
+from source_credibility import get_source_credibility, FACT_CHECK_SOURCES, suggest_fact_checkers
+from scam_patterns import detect_scam_patterns
+from quiz_data import get_quiz_questions
+from groq import Groq
+from authlib.integrations.flask_client import OAuth
+import psycopg2
+import psycopg2.extras
+import pickle, os, requests, json, uuid, secrets, re, time
+from bs4 import BeautifulSoup
+from datetime import datetime
 
-<!-- SIDEBAR -->
-<div class="sidebar">
-    <div class="sidebar-logo">🛡️</div>
-    <div class="sidebar-divider"></div>
-    <a class="sidebar-item active" data-mode="text" onclick="setMode('text')" href="#"><span class="s-icon">📝</span><span class="s-label">Text</span></a>
-    <a class="sidebar-item" data-mode="image" onclick="setMode('image')" href="#"><span class="s-icon">🖼️</span><span class="s-label">Image</span></a>
-    <a class="sidebar-item" data-mode="video" onclick="setMode('video')" href="#"><span class="s-icon">🎥</span><span class="s-label">Video</span></a>
-    <a class="sidebar-item" data-mode="voice" onclick="return activateVoiceMode(event)" href="#"><span class="s-icon">🎙️</span><span class="s-label">Voice</span></a>
-    <div class="sidebar-divider"></div>
-    <a class="sidebar-item" href="/chatbot"><span class="s-icon">🤖</span><span class="s-label">FakeBot</span></a>
-    <a class="sidebar-item" href="/quiz"><span class="s-icon">🎮</span><span class="s-label">Quiz</span></a>
-    <a class="sidebar-item" href="/history"><span class="s-icon">📋</span><span class="s-label">History</span></a>
-    <div class="sidebar-bottom">
-        <div class="sidebar-divider"></div>
-        <a class="sidebar-item" href="/logout"><span class="s-icon">🚪</span><span class="s-label">Logout</span></a>
-    </div>
-</div>
+# ── PDF ──────────────────────────────────────────────────────────────────────
+from fpdf import FPDF
+import io
 
-<!-- TOPBAR -->
-<div class="topbar">
-    <div class="topbar-left">
-        <div>
-            <div class="topbar-title">🛡️ FakeNews<span>Detector</span></div>
-            <div class="topbar-subtitle">AI-Powered Fact Checker · Groq AI</div>
-        </div>
-    </div>
-    <div class="topbar-right">
-        <a href="/chatbot" class="topbar-btn btn-chatbot">🤖 FakeBot</a>
-        <a href="#" class="topbar-btn btn-voice-top" onclick="return activateVoiceMode(event)">🎙️ Voice</a>
-        <a href="/history" class="topbar-btn btn-history">📋 History</a>
-        <a href="/logout" class="topbar-btn btn-logout">Logout</a>
-    </div>
-</div>
+load_dotenv()
 
-<!-- MAIN -->
-<div class="main">
-  <div class="center-panel">
-    <div class="page-header">
-        <h1>AI <span>Fact Checker</span></h1>
-        <p>Detect fake news in text, images, videos, and voice — powered by Groq AI</p>
-    </div>
-    <div class="mode-tabs">
-        <button class="mode-tab active" id="tab-text-btn" onclick="setMode('text')">📝 Text / URL</button>
-        <button class="mode-tab" id="tab-bulk-btn" onclick="setMode('bulk')" {% if not show_hidden_features %}style="display:none"{% endif %}>Bulk</button>
-        <button class="mode-tab" id="tab-compare-btn" onclick="setMode('compare')" {% if not show_hidden_features %}style="display:none"{% endif %}>Compare</button>
-        <button class="mode-tab" id="tab-clickbait-btn" onclick="setMode('clickbait')" {% if not show_hidden_features %}style="display:none"{% endif %}>Clickbait</button>
-        <button class="mode-tab" id="tab-image-btn" onclick="setMode('image')">🖼️ Image</button>
-        <button class="mode-tab" id="tab-video-btn" onclick="setMode('video')">🎥 Video</button>
-        <button class="mode-tab voice-tab" id="tab-voice-btn" onclick="return activateVoiceMode(event)">🎙️ Voice</button>
-    </div>
+app = Flask(__name__)
+app.secret_key = os.getenv('SECRET_KEY')
+bcrypt = Bcrypt(app)
+login_manager = LoginManager(app)
+login_manager.login_view = 'login'
 
-    <!-- TEXT TAB -->
-    <div class="tab-content active" id="tab-text">
-        <div class="input-card">
-            <div class="input-card-header"><span>📝 Enter News Text</span><span>Supports 12+ Indian Languages</span></div>
-            <textarea class="main-input" id="news_text" placeholder="Paste news article, WhatsApp forward, or any claim here...&#10;&#10;Example: 'RCB won IPL 2025' or any political/sports/science news"></textarea>
-            <div class="url-input-wrap">
-                <span style="font-size:0.82rem;color:var(--text-muted);white-space:nowrap;">🔗 Or URL:</span>
-                <input class="url-input" type="text" id="news_url" placeholder="https://example.com/news-article">
-            </div>
-            <div class="action-bar">
-                <div class="action-bar-left"><span class="action-chip">🤖 Groq AI</span><span class="action-chip">✅ Fact Check</span><span class="action-chip">🏏 Cricket</span><span class="action-chip" id="text-live-chip">Realtime ready</span></div>
-                <div style="display:flex;gap:8px;">
-                    <a href="/chatbot" style="padding:11px 20px;background:rgba(124,58,237,0.15);border:1px solid rgba(124,58,237,0.3);border-radius:100px;color:#a78bfa;font-size:0.85rem;font-weight:700;text-decoration:none;display:flex;align-items:center;gap:6px;">🤖 FakeBot</a>
-                    <button class="analyze-btn" onclick="detectText()">🔍 Analyze Now</button>
-                </div>
-            </div>
-        </div>
-        <div class="loading-wrap" id="text-loading"><div class="spinner"></div><p>Analyzing with Groq AI...</p></div>
-        <div class="result-card" id="text-result">
-            <div class="verdict-banner" id="verdict-banner"><div class="verdict-emoji" id="verdict-emoji"></div><div class="verdict-text"><h2 id="verdict-text"></h2><p id="verdict-sub"></p></div></div>
-            <div class="gauge-wrap"><div class="gauge-label">Credibility Score</div><div class="gauge-bar-bg"><div class="gauge-bar" id="gauge-bar" style="width:0%"></div></div><div class="gauge-score" id="gauge-score"></div></div>
-            <div class="info-row">
-                <div class="info-box" id="ai-box" style="display:none;"><h4>🤖 AI Analysis</h4><p id="ai-reason"></p><div id="ai-facts" style="margin-top:8px;"></div></div>
-                <div class="info-box" id="lang-box" style="display:none;"><h4>🌐 Language</h4><p>Detected: <span class="lang-badge" id="lang-name"></span></p><p style="margin-top:6px;font-size:0.78rem;color:var(--text-muted);">Auto-translated to English</p></div>
-                <div class="info-box" id="source-box" style="display:none;"><h4>🏛️ Source Reputation</h4><span class="source-badge" id="source-label"></span><p id="source-desc" style="margin-top:6px;font-size:0.78rem;"></p></div>
-                <div class="info-box" id="india-box" style="display:none;"><h4>🇮🇳 Indian Facts</h4><div id="india-facts"></div></div>
-            </div>
-            <div class="info-box" id="factcheck-box" style="display:none;margin-top:12px;"><h4>✅ Google Fact Check</h4><div id="factcheck-list"></div></div>
-            <div class="info-box" id="latest-news-box" style="display:none;margin-top:12px;"><h4>📰 Latest News Coverage</h4><div id="latest-news-list"></div></div>
-            <div class="info-box" id="cricket-box" style="display:none;margin-top:12px;"><h4>🏏 Live Cricket Scores</h4><div id="cricket-list"></div></div>
-            <div class="result-actions" id="result-actions" style="display:none;">
-                <button class="result-action-btn btn-share" onclick="shareResult()">🔗 Share Result</button>
-                <button class="result-action-btn btn-pdf" onclick="downloadPDF()">📄 Download PDF</button>
-            </div>
-            <div class="feedback-bar" id="feedback-bar" style="display:none;">
-                <div><div class="feedback-label">Was this analysis helpful?</div><div class="feedback-msg" id="feedback-msg"></div></div>
-                <div class="feedback-btns">
-                    <button class="fb-btn fb-btn-up" id="fb-up" onclick="submitFeedback('helpful')">👍 Helpful</button>
-                    <button class="fb-btn fb-btn-down" id="fb-down" onclick="submitFeedback('not_helpful')">👎 Not Helpful</button>
-                </div>
-            </div>
-        </div>
-    </div>
 
-    <!-- BULK TAB -->
-    <div class="tab-content" id="tab-bulk">
-        <div class="input-card">
-            <div class="input-card-header"><span>Bulk Analysis</span><span>Up to 10 claims</span></div>
-            <textarea class="main-input" id="bulk_text" placeholder="Paste one claim per line..."></textarea>
-            <div class="action-bar"><div class="action-bar-left"><span class="action-chip">Batch Scan</span><span class="action-chip">Same AI Pipeline</span></div><button class="analyze-btn" onclick="detectBulk()">Analyze Batch</button></div>
-        </div>
-        <div class="loading-wrap" id="bulk-loading"><div class="spinner"></div><p>Analyzing batch...</p></div>
-        <div class="result-card" id="bulk-result"><div class="tool-list" id="bulk-list"></div></div>
-    </div>
+SHOW_HIDDEN_FEATURES = False   # True karega to Bulk/Compare/Clickbait wapas dikhenge
 
-    <!-- COMPARE TAB -->
-    <div class="tab-content" id="tab-compare">
-        <div class="input-card">
-            <div class="input-card-header"><span>Comparison Tool</span><span>Claim A vs Claim B</span></div>
-            <textarea class="main-input" id="claim_a" placeholder="Claim A"></textarea>
-            <textarea class="main-input" id="claim_b" placeholder="Claim B" style="border-top:1px solid var(--glass-border);"></textarea>
-            <div class="action-bar"><div class="action-bar-left"><span class="action-chip">Credibility Delta</span><span class="action-chip">Side-by-side Verdict</span></div><button class="analyze-btn" onclick="compareClaims()">Compare Claims</button></div>
-        </div>
-        <div class="loading-wrap" id="compare-loading"><div class="spinner"></div><p>Comparing claims...</p></div>
-        <div class="result-card" id="compare-result"><div class="tool-grid" id="compare-grid"></div></div>
-    </div>
+@app.context_processor
+def inject_flags():
+    return {"show_hidden_features": SHOW_HIDDEN_FEATURES}
 
-    <!-- CLICKBAIT TAB -->
-    <div class="tab-content" id="tab-clickbait">
-        <div class="input-card">
-            <div class="input-card-header"><span>Clickbait Detector</span><span>Headline + URL signals</span></div>
-            <textarea class="main-input" id="clickbait_headline" placeholder="Paste a headline, WhatsApp forward title, or short post..."></textarea>
-            <div class="url-input-wrap"><span style="font-size:0.82rem;color:var(--text-muted);white-space:nowrap;">Optional URL:</span><input class="url-input" type="text" id="clickbait_url" placeholder="https://example.com/article"></div>
-            <div class="action-bar"><div class="action-bar-left"><span class="action-chip">Sensational Tone</span><span class="action-chip">Urgency Phrases</span></div><button class="analyze-btn" onclick="detectClickbait()">Score Headline</button></div>
-        </div>
-        <div class="loading-wrap" id="clickbait-loading"><div class="spinner"></div><p>Checking headline signals...</p></div>
-        <div class="result-card" id="clickbait-result"><div class="tool-grid" id="clickbait-grid"></div></div>
-    </div>
+# ── FLASK-MAIL CONFIG (Gmail SMTP – FREE) ─────────────────────────────────────
+app.config['MAIL_SERVER'] = 'smtp.gmail.com'
+app.config['MAIL_PORT'] = 587
+app.config['MAIL_USE_TLS'] = True
+app.config['MAIL_USERNAME'] = os.getenv('MAIL_USERNAME')
+app.config['MAIL_PASSWORD'] = os.getenv('MAIL_APP_PASSWORD')
+app.config['MAIL_DEFAULT_SENDER'] = os.getenv('MAIL_USERNAME')
+mail = Mail(app)
 
-    <!-- IMAGE TAB -->
-    <div class="tab-content" id="tab-image">
-        <div class="input-card">
-            <div class="input-card-header"><span>🖼️ Upload Image</span><span>Max 10MB · JPG/PNG/WEBP</span></div>
-            <label class="upload-area" id="img-upload">
-                <input type="file" id="img-input" accept="image/*" onchange="handleImg(event)">
-                <div class="upload-icon">🖼️</div><h3>Drop image here or click to browse</h3>
-                <p>Deepfake & AI-generated image detection via Sightengine</p>
-            </label>
-            <div class="preview-wrap" id="img-preview-wrap"><img id="img-preview" src="" alt="Preview"><div class="preview-name" id="img-name"></div></div>
-            <div class="action-bar"><div class="action-bar-left"><span class="action-chip">🤖 Sightengine</span><span class="action-chip">👤 Face Analysis</span><span class="action-chip">🎭 Deepfake</span></div><button class="analyze-btn" id="img-btn" onclick="detectImage()" disabled>🔍 Analyze Image</button></div>
-        </div>
-        <div class="loading-wrap" id="img-loading"><div class="spinner"></div><p>Scanning image for deepfakes...</p></div>
-        <div class="result-card" id="img-result">
-            <div class="verdict-banner" id="img-verdict-banner"><div class="verdict-emoji" id="img-verdict-emoji"></div><div class="verdict-text"><h2 id="img-verdict-text"></h2><p id="img-verdict-sub"></p></div></div>
-            <div class="gauge-wrap"><div class="gauge-label">AI Score</div><div class="gauge-bar-bg"><div class="gauge-bar" id="img-gauge" style="width:0%"></div></div><div class="gauge-score" id="img-score"></div></div>
-            <div class="info-row">
-                <div class="info-box"><h4>🔍 Sightengine Verdict</h4><p id="img-se-verdict"></p><p id="img-se-score" style="margin-top:6px;font-size:0.78rem;color:var(--text-muted);font-family:'DM Mono',monospace;"></p></div>
-                <div class="info-box"><h4>ℹ️ About Deepfake Detection</h4><p style="font-size:0.82rem;color:var(--text-muted);">Frame-by-frame analysis using AI to detect manipulated faces and AI-generated content.</p></div>
-            </div>
-        </div>
-    </div>
+# ── MODEL LOADING (safe fallback if pkl corrupted) ───────────────────────────
+try:
+    with open('model.pkl', 'rb') as f:
+        model = pickle.load(f)
+    print("✅ model.pkl loaded successfully")
+except Exception as e:
+    print(f"⚠️  model.pkl load failed ({e}), building fallback model...")
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.pipeline import Pipeline, FeatureUnion
+    import re as _re
 
-    <!-- VIDEO TAB -->
-    <div class="tab-content" id="tab-video">
-        <div class="input-card">
-            <div class="input-card-header"><span>🎥 Upload Video</span><span>Max 50MB · MP4/MOV/AVI</span></div>
-            <label class="upload-area" id="vid-upload">
-                <input type="file" id="vid-input" accept="video/*" onchange="handleVid(event)">
-                <div class="upload-icon">🎥</div><h3>Drop video here or click to browse</h3>
-                <p>Frame-by-frame deepfake & face-swap detection</p>
-            </label>
-            <div class="preview-wrap" id="vid-preview-wrap"><video id="vid-preview" controls></video><div class="preview-name" id="vid-name"></div></div>
-            <div class="action-bar"><div class="action-bar-left"><span class="action-chip">🎞️ Frame Analysis</span><span class="action-chip">🎭 Face-Swap</span><span class="action-chip">📁 50MB Max</span></div><button class="analyze-btn" id="vid-btn" onclick="detectVideo()" disabled>🔍 Analyze Video</button></div>
-        </div>
-        <div class="loading-wrap" id="vid-loading"><div class="spinner"></div><p>Processing video frames (30-60s)...</p></div>
-        <div class="result-card" id="vid-result">
-            <div class="verdict-banner" id="vid-verdict-banner"><div class="verdict-emoji" id="vid-verdict-emoji"></div><div class="verdict-text"><h2 id="vid-verdict-text"></h2><p id="vid-verdict-sub"></p></div></div>
-            <div class="gauge-wrap"><div class="gauge-label">Deepfake Score</div><div class="gauge-bar-bg"><div class="gauge-bar" id="vid-gauge" style="width:0%"></div></div><div class="gauge-score" id="vid-score"></div></div>
-            <div class="info-row">
-                <div class="info-box"><h4>🎞️ Frames Analyzed</h4><p><span id="vid-frames" style="font-size:1.3rem;font-weight:800;"></span></p></div>
-                <div class="info-box"><h4>⚠️ Max Deepfake Score</h4><p><span id="vid-max" style="font-size:1.3rem;font-weight:800;"></span></p></div>
-            </div>
-        </div>
-    </div>
+    def _clean(text):
+        if not isinstance(text, str): return ""
+        text = _re.sub(r'http\S+|<[^>]+>', ' ', text)
+        text = _re.sub(r'[^\w\s\u0900-\u097F]', ' ', text)
+        return _re.sub(r'\s+', ' ', text).strip().lower()
 
-    <!-- VOICE TAB -->
-    <div class="tab-content" id="tab-voice">
-        <div class="input-card">
-            <div class="input-card-header"><span>🎙️ Voice News Check</span><span>English + supported Indian languages</span></div>
-            <div class="voice-container">
-                <div class="voice-orb" id="voice-orb">🎙️</div>
-                <div class="voice-status" id="voice-status">Tap once to start voice detection</div>
-                <div class="voice-transcript" id="voice-transcript"></div>
-                <div class="voice-response" id="voice-response">Your result will appear here...</div>
-                <button class="voice-hold-btn" id="voice-hold-btn" onclick="toggleVoiceListening()">🎙️ Start listening</button>
-                <div class="voice-tip">Works best in Chrome · Click orb or button to toggle · Auto-resumes on tab switch</div>
-            </div>
-        </div>
-    </div>
-  </div>
+    _REAL = [
+        "narendra modi is the prime minister of india",
+        "chandrayaan 3 landed on moon south pole successfully",
+        "india won t20 world cup 2024 defeating south africa",
+        "rcb won ipl 2025 championship title",
+        "operation sindoor india military operation 2025",
+        "ram mandir inaugurated ayodhya january 2024",
+        "neeraj chopra silver medal paris olympics 2024",
+        "india gdp fifth largest economy world",
+        "chandrayaan 3 ne chand par landing ki",
+        "india ne t20 world cup 2024 jeeta",
+        "modi ji pradhan mantri hain bharat ke",
+        "rcb ne ipl 2025 jita",
+        "operation sindoor india ki military operation thi",
+        "bharat ki jansankhya 1 arab 44 crore hai",
+        "gst 1 july 2017 ko lagu hua",
+        "article 370 hataya gaya 2019 mein",
+        "droupadi murmu president of india since 2022",
+        "isro chandrayaan mission successful moon landing",
+        "india 28 states 8 union territories",
+        "pm kisan yojana farmers 6000 rupees annually",
+    ]
+    _FAKE = [
+        "modi fled country went to pakistan secret sources",
+        "free recharge for all indians government scheme register now",
+        "whatsapp banned india next week government order",
+        "5g towers spreading coronavirus proven research",
+        "bill gates microchipped indians covid vaccines",
+        "india secretly sold states to china",
+        "rbi ran out of gold reserves hidden crisis",
+        "chandrayaan landing video filmed in studio fake",
+        "india china nuclear war started breaking news",
+        "modi ne desh chhod diya pakistan gaye",
+        "free recharge milega sarkar ki taraf se",
+        "vaccine mein chip laga hai government spy",
+        "india china war nuclear bomb gira",
+        "free iphone milega sarkar ki taraf se register",
+        "whatsapp band ho raha hai india mein",
+        "5g towers corona failate hain scientific proof",
+        "modi ji resign kar diye aaj raat",
+        "rupee zero hone wala hai next month",
+        "army ne delhi mein coup kiya hai",
+        "sarkar ne bank accounts freeze karne ka order diya",
+    ]
+    _texts  = [_clean(t) for t in _REAL + _FAKE]
+    _labels = ['REAL'] * len(_REAL) + ['FAKE'] * len(_FAKE)
 
-  <!-- RIGHT PANEL -->
-  <div class="right-panel">
-    <h3>📊 Quick Stats</h3>
-    <div class="stat-grid">
-        <div class="stat-box"><div class="stat-n">44K+</div><div class="stat-l">Articles Trained</div></div>
-        <div class="stat-box"><div class="stat-n">95%</div><div class="stat-l">Accuracy</div></div>
-        <div class="stat-box"><div class="stat-n">12+</div><div class="stat-l">Languages</div></div>
-        <div class="stat-box"><div class="stat-n">3-in-1</div><div class="stat-l">Detection Modes</div></div>
-    </div>
-    <div class="right-divider"></div>
-    <h3>🔍 Real vs Fake</h3>
-    <div class="compare-card real-c">
-        <div class="compare-title real-t">✅ Real News Signs</div>
-        <div class="compare-item"><span class="ci">✓</span> Verified sources (NDTV, BBC)</div>
-        <div class="compare-item"><span class="ci">✓</span> Consistent across outlets</div>
-        <div class="compare-item"><span class="ci">✓</span> Natural, calm language</div>
-        <div class="compare-item"><span class="ci">✓</span> Author & date mentioned</div>
-    </div>
-    <div class="compare-card fake-c">
-        <div class="compare-title fake-t">❌ Fake News Signs</div>
-        <div class="compare-item"><span class="ci">✗</span> Unknown/sketchy sources</div>
-        <div class="compare-item"><span class="ci">✗</span> Sensational, clickbait tone</div>
-        <div class="compare-item"><span class="ci">✗</span> No author or date</div>
-        <div class="compare-item"><span class="ci">✗</span> Old images out of context</div>
-    </div>
-    <div class="right-divider"></div>
-    <h3>💡 Tips</h3>
-    <div class="tip-card"><h4>🔗 URL Check</h4><p>Paste a news URL to auto-extract and analyze the article content.</p></div>
-    <div class="tip-card"><h4>🌐 Multi-language</h4><p>English and supported Indian languages are auto-detected and translated for analysis.</p></div>
-    <div class="tip-card"><h4>👍 Feedback</h4><p>After analysis, rate the result to help improve accuracy.</p></div>
-    <div class="right-divider"></div>
-    <a href="/chatbot" style="display:flex;align-items:center;justify-content:center;gap:8px;background:rgba(124,58,237,0.12);border:1px solid rgba(124,58,237,0.25);color:var(--p3);border-radius:12px;padding:12px;text-decoration:none;font-size:0.82rem;font-weight:700;transition:all 0.2s;margin-bottom:8px;">🤖 Open FakeBot Chat</a>
-    <a href="/voice" style="display:flex;align-items:center;justify-content:center;gap:8px;background:rgba(20,184,166,0.08);border:1px solid rgba(20,184,166,0.2);color:#2dd4bf;border-radius:12px;padding:12px;text-decoration:none;font-size:0.82rem;font-weight:700;transition:all 0.2s;">🎙️ Voice Mode (Full Page)</a>
-  </div>
-</div>
+    _vec = FeatureUnion([
+        ('char', TfidfVectorizer(analyzer='char_wb', ngram_range=(2,5), max_features=50000, sublinear_tf=True)),
+        ('word', TfidfVectorizer(analyzer='word',    ngram_range=(1,2), max_features=30000, sublinear_tf=True)),
+    ])
+    model = Pipeline([('tfidf', _vec), ('clf', LogisticRegression(C=1.0, max_iter=500, class_weight='balanced', random_state=42))])
+    model.fit(_texts, _labels)
+    print("✅ Fallback model built successfully")
 
-<script>
-    let _lastResult = {};
-    let textDetectTimer = null;
-    let textDetectController = null;
-    let textDetectRequestId = 0;
-    let textDetectLastCompletedKey = '';
+# ── GROQ ──────────────────────────────────────────────────────────────────────
+groq_client = Groq(api_key=os.getenv('GROQ_API_KEY'))
 
-    // ── MODE SWITCHING ─────────────────────────────────────────────────────────
-    function setMode(mode) {
-        if (mode !== 'voice') pauseVoiceForModeSwitch();
-        ['text','bulk','compare','clickbait','image','video','voice'].forEach(m => {
-            document.getElementById('tab-'+m).classList.remove('active');
-            const btn = document.getElementById('tab-'+m+'-btn');
-            if(btn) btn.classList.remove('active');
-            const si = document.querySelector(`.sidebar-item[data-mode="${m}"]`);
-            if(si) si.classList.remove('active');
-        });
-        document.getElementById('tab-'+mode).classList.add('active');
-        const btn = document.getElementById('tab-'+mode+'-btn');
-        if(btn) btn.classList.add('active');
-        const si = document.querySelector(`.sidebar-item[data-mode="${mode}"]`);
-        if(si) si.classList.add('active');
-        if (mode === 'voice') resumeVoiceAfterModeSwitch();
-    }
+# ── EXTERNAL KEYS ─────────────────────────────────────────────────────────────
+RAPIDAPI_KEY       = os.getenv('RAPIDAPI_KEY')
+SIGHTENGINE_USER   = os.getenv('SIGHTENGINE_USER')
+SIGHTENGINE_SECRET = os.getenv('SIGHTENGINE_SECRET')
+GNEWS_API_KEY      = os.getenv('GNEWS_API_KEY')
 
-    function activateVoiceMode(event) {
-        if (event) event.preventDefault();
-        setMode('voice');
-        return false;
-    }
+# ── WHATSAPP (Meta Cloud API – FREE) ─────────────────────────────────────────
+WHATSAPP_TOKEN    = os.getenv('WHATSAPP_TOKEN')
+WHATSAPP_VERIFY   = os.getenv('WHATSAPP_VERIFY_TOKEN', 'fakenews_verify_123')
+WHATSAPP_PHONE_ID = os.getenv('WHATSAPP_PHONE_ID')
 
-    // ── TEXT DETECTION ─────────────────────────────────────────────────────────
-    function getTextDetectKey() {
-        const text = document.getElementById('news_text').value.trim();
-        const url  = document.getElementById('news_url').value.trim();
-        return JSON.stringify({ text, url });
-    }
+# ── GOOGLE OAUTH ──────────────────────────────────────────────────────────────
+oauth = OAuth(app)
+google = oauth.register(
+    name='google',
+    client_id=os.getenv('GOOGLE_CLIENT_ID'),
+    client_secret=os.getenv('GOOGLE_CLIENT_SECRET'),
+    server_metadata_url='https://accounts.google.com/.well-known/openid-configuration',
+    client_kwargs={'scope': 'openid email profile'}
+)
 
-    function setTextLiveStatus(message) {
-        const chip = document.getElementById('text-live-chip');
-        if (chip) chip.textContent = message;
-    }
-
-    function cancelPendingTextDetection() {
-        if (textDetectTimer) {
-            clearTimeout(textDetectTimer);
-            textDetectTimer = null;
-        }
-        if (textDetectController) {
-            textDetectController.abort();
-            textDetectController = null;
-        }
-    }
-
-    function resetTextDetectionView() {
-        cancelPendingTextDetection();
-        document.getElementById('text-loading').classList.remove('show');
-        document.getElementById('text-result').classList.remove('show');
-        document.getElementById('feedback-bar').style.display = 'none';
-        document.getElementById('result-actions').style.display = 'none';
-        const btn = document.querySelector('#tab-text .analyze-btn');
-        if (btn) btn.disabled = false;
-        setTextLiveStatus('Realtime ready');
-    }
-
-    function scheduleRealtimeTextDetection() {
-        const text = document.getElementById('news_text').value.trim();
-        const url  = document.getElementById('news_url').value.trim();
-        cancelPendingTextDetection();
-        const btn = document.querySelector('#tab-text .analyze-btn');
-        if (btn) btn.disabled = false;
-        document.getElementById('text-loading').classList.remove('show');
-
-        if (!text && !url) {
-            textDetectLastCompletedKey = '';
-            resetTextDetectionView();
-            setTextLiveStatus('Paste text or a URL');
-            return;
-        }
-
-        setTextLiveStatus('Typing...');
-        textDetectTimer = setTimeout(() => {
-            textDetectTimer = null;
-            detectText({ automatic: true });
-        }, url ? 450 : 900);
-    }
-
-    function initRealtimeTextDetection() {
-        const textInput = document.getElementById('news_text');
-        const urlInput = document.getElementById('news_url');
-        [textInput, urlInput].forEach(input => {
-            if (!input) return;
-            input.addEventListener('input', scheduleRealtimeTextDetection);
-            input.addEventListener('paste', scheduleRealtimeTextDetection);
-        });
-        setTextLiveStatus('Paste text or a URL');
-    }
-
-    function detectText(options = {}) {
-        const automatic = Boolean(options.automatic);
-        const force = Boolean(options.force);
-        const text = document.getElementById('news_text').value.trim();
-        const url  = document.getElementById('news_url').value.trim();
-        const requestKey = JSON.stringify({ text, url });
-        const actionBtn = document.querySelector('#tab-text .analyze-btn');
-        if (!text && !url) {
-            resetTextDetectionView();
-            if (!automatic) alert('Please enter news text or URL!');
-            return;
-        }
-        if (automatic && !force && requestKey === textDetectLastCompletedKey) {
-            actionBtn.disabled = false;
-            document.getElementById('text-loading').classList.remove('show');
-            setTextLiveStatus('Updated just now');
-            return;
-        }
-
-        if (textDetectTimer) {
-            clearTimeout(textDetectTimer);
-            textDetectTimer = null;
-        }
-        if (textDetectController) {
-            textDetectController.abort();
-            textDetectController = null;
-        }
-        const btn = document.querySelector('#tab-text .analyze-btn');
-        btn.disabled = true; btn.textContent = '⏳ Analyzing...';
-        document.getElementById('text-loading').classList.add('show');
-        document.getElementById('text-result').classList.remove('show');
-        setTextLiveStatus(automatic ? 'Analyzing live...' : 'Analyzing...');
-        document.getElementById('feedback-bar').style.display = 'none';
-        document.getElementById('result-actions').style.display = 'none';
-        document.getElementById('feedback-msg').textContent = '';
-        document.getElementById('fb-up').classList.remove('active');
-        document.getElementById('fb-down').classList.remove('active');
-        document.getElementById('fb-up').disabled = false;
-        document.getElementById('fb-down').disabled = false;
-        const fd = new FormData();
-        fd.append('news_text', text);
-        fd.append('news_url', url);
-        const controller = new AbortController();
-        const requestId = ++textDetectRequestId;
-        textDetectController = controller;
-        fetch('/detect', { method: 'POST', body: fd, signal: controller.signal })
-          .then(r => r.json())
-          .then(data => {
-            if (requestId !== textDetectRequestId || requestKey !== getTextDetectKey()) return;
-            textDetectController = null;
-            btn.disabled = false; btn.textContent = '🔍 Analyze Now';
-            document.getElementById('text-loading').classList.remove('show');
-            if (data.error) {
-                setTextLiveStatus('Could not analyze that input');
-                if (!automatic) alert(data.error);
-                return;
-            }
-            textDetectLastCompletedKey = requestKey;
-            setTextLiveStatus('Updated just now');
-            _lastResult = { verdict: data.verdict, credibility_score: data.credibility_score, confidence: data.confidence, share_id: data.share_id, input_text: data.input_text, reason: data.gemini_reason, facts: data.gemini_facts, detected_lang: data.detected_lang, fact_results: data.fact_results, source_label: data.reputation?.label || 'N/A', share_url: data.share_url };
-            {% if not current_user.is_authenticated %}try { const gh = JSON.parse(localStorage.getItem('guest_history') || '[]'); gh.unshift({ text: (data.input_text || '').slice(0, 300), verdict: data.verdict, score: data.credibility_score, date: new Date().toLocaleString() }); localStorage.setItem('guest_history', JSON.stringify(gh.slice(0, 50))); } catch (e) {}{% endif %}
-            const isReal = data.verdict === 'REAL';
-            const isNoData = data.verdict === 'NO_DATA';
-            ['ai-box','lang-box','source-box','india-box','factcheck-box','latest-news-box','cricket-box'].forEach(id => {
-                const el = document.getElementById(id);
-                if (el) el.style.display = 'none';
-            });
-            document.getElementById('verdict-banner').className = 'verdict-banner ' + (isNoData ? 'nodata' : (isReal ? 'real' : 'fake'));
-            document.getElementById('verdict-emoji').textContent = isNoData ? '❓' : (isReal ? '✅' : '❌');
-            document.getElementById('verdict-text').textContent  = isNoData ? 'NO DATA FOUND' : (isReal ? 'REAL NEWS' : 'FAKE NEWS');
-            document.getElementById('verdict-sub').textContent   = isNoData ? 'Koi bharosemand data nahi mila, verify nahi ho saka' : ('Confidence: ' + data.confidence + '%');
-            const score = data.credibility_score;
-            const bar = document.getElementById('gauge-bar');
-            bar.style.background = isNoData ? 'linear-gradient(90deg,#6b7280,#9ca3af)' : (isReal ? 'linear-gradient(90deg,#10b981,#34d399)' : 'linear-gradient(90deg,#ef4444,#f87171)');
-            setTimeout(() => { bar.style.width = (isNoData ? 0 : score) + '%'; }, 100);
-            const scoreEl = document.getElementById('gauge-score');
-            scoreEl.textContent = isNoData ? 'N/A' : (score + '/100'); scoreEl.style.color = isNoData ? '#9ca3af' : (isReal ? '#34d399' : '#f87171');
-            if (data.gemini_reason) { document.getElementById('ai-reason').textContent = data.gemini_reason; const fe = document.getElementById('ai-facts'); fe.innerHTML = ''; (data.gemini_facts||[]).forEach(f => { fe.innerHTML += `<div class="fact-item">${f}</div>`; }); document.getElementById('ai-box').style.display = 'block'; }
-            if (data.detected_lang && data.detected_lang !== 'English') { document.getElementById('lang-name').textContent = data.detected_lang; document.getElementById('lang-box').style.display = 'block'; }
-            if (data.reputation && data.reputation.found) { const rep = data.reputation; const sl = document.getElementById('source-label'); sl.textContent = rep.label; sl.className = 'source-badge ' + (rep.tier===1?'source-green':rep.tier===2?'source-yellow':'source-red'); document.getElementById('source-desc').textContent = rep.desc; document.getElementById('source-box').style.display = 'block'; }
-            if (data.indian_facts && data.indian_facts.length > 0) { const el = document.getElementById('india-facts'); el.innerHTML = ''; data.indian_facts.forEach(f => { el.innerHTML += `<div class="fact-item">${f}</div>`; }); document.getElementById('india-box').style.display = 'block'; }
-            if (data.fact_results && data.fact_results.length > 0) { const el = document.getElementById('factcheck-list'); el.innerHTML = ''; data.fact_results.forEach(i => { el.innerHTML += `<div class="fact-item">${i.text} <strong>[${i.rating}]</strong></div>`; }); document.getElementById('factcheck-box').style.display = 'block'; }
-            if (data.latest_news && data.latest_news.length > 0) { const el = document.getElementById('latest-news-list'); el.innerHTML = ''; data.latest_news.forEach(item => { const sourceLine = [item.source, item.published_at].filter(Boolean).join(' • '); const summary = item.description ? `<div style="margin-top:6px;">${htmlSafe(item.description)}</div>` : ''; const link = item.url ? `<div style="margin-top:6px;"><a href="${item.url}" target="_blank" rel="noopener" style="color:#93c5fd;text-decoration:none;">Open source</a></div>` : ''; el.innerHTML += `<div class="fact-item"><strong>${htmlSafe(item.title || 'Latest coverage')}</strong><div style="margin-top:6px;font-size:0.78rem;color:var(--text-muted);">${htmlSafe(sourceLine)}</div>${summary}${link}</div>`; }); document.getElementById('latest-news-box').style.display = 'block'; }
-            if (data.cricket_scores && data.cricket_scores.length > 0) { const el = document.getElementById('cricket-list'); el.innerHTML = ''; data.cricket_scores.forEach(m => { el.innerHTML += `<div class="cricket-match"><h4>🏏 ${m.team1} vs ${m.team2}</h4><div class="cricket-score"><span>${m.team1}: ${m.t1score}</span><span>${m.team2}: ${m.t2score}</span></div><div class="cricket-status">${m.status} • ${m.seriesName}</div></div>`; }); document.getElementById('cricket-box').style.display = 'block'; }
-            document.getElementById('result-actions').style.display = 'flex';
-            document.getElementById('feedback-bar').style.display = 'flex';
-            document.getElementById('text-result').classList.add('show');
-        }).catch((error) => {
-            if (error.name === 'AbortError') return;
-            if (requestId !== textDetectRequestId) return;
-
-            textDetectController = null;
-            btn.disabled = false; btn.textContent = '🔍 Analyze Now';
-            document.getElementById('text-loading').classList.remove('show');
-            setTextLiveStatus('Connection error');
-            if (!automatic) alert('Error connecting to server!');
-        });
-    }
-
-    async function detectBulk() {
-    const raw = document.getElementById('bulk_text').value.trim(); 
-    if (!raw) { alert('Paste one claim per line or separate with commas.'); return; }
-    document.getElementById('bulk-loading').classList.add('show'); 
-    document.getElementById('bulk-result').classList.remove('show');
-    try { 
-        const res = await fetch('/bulk-detect', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({
-                items: raw.split(/[\n,]+/)
-                          .map(x => x.replace(/^\d+[\.\)]\s*/, '').trim())
-                          .filter(Boolean)
-            })
-        }); 
-        const data = await res.json(); 
-        const list = document.getElementById('bulk-list'); 
-        list.innerHTML = ''; 
-        (data.results || []).forEach(item => {
-            if (item.error) {
-                list.innerHTML += `<div class="tool-row"><div><div class="tool-row-title">${htmlSafe(item.input_text)}</div><div class="tool-row-meta">${htmlSafe(item.error)}</div></div><span class="risk-pill risk-mid">ERROR</span></div>`;
-            } else {
-                list.innerHTML += `<div class="tool-row"><div><div class="tool-row-title">${htmlSafe(item.input_text)}</div><div class="tool-row-meta">Confidence ${item.confidence}% · Clickbait ${item.clickbait?.score || 0}/100</div></div>${verdictPill(item.verdict, item.credibility_score)}</div>`;
-            }
-        }); 
-        document.getElementById('bulk-result').classList.add('show'); 
-    } catch(e) {
-        alert('Bulk analysis failed.'); 
-    } finally {
-        document.getElementById('bulk-loading').classList.remove('show');
-    }
+# ─────────────────────────────────────────────────────────────────────────────
+#  LIVE NEWS GROUNDING
+# ─────────────────────────────────────────────────────────────────────────────
+GNEWS_API_URL = "https://gnews.io/api/v4/search"
+GNEWS_CACHE = {}
+GNEWS_CACHE_TTL_SECONDS = 15 * 60
+NEWS_QUERY_STOPWORDS = {
+    'the', 'and', 'for', 'that', 'with', 'this', 'from', 'have', 'has', 'had',
+    'will', 'would', 'could', 'should', 'into', 'about', 'after', 'before',
+    'their', 'they', 'them', 'were', 'been', 'being', 'because', 'while',
+    'where', 'when', 'what', 'which', 'your', 'news', 'claim', 'article',
+    'statement', 'says', 'said', 'over', 'under', 'more', 'than', 'very',
+    'just', 'like', 'also', 'today', 'breaking'
 }
 
-    function shareResult() {
-        if (!_lastResult.share_url) { alert('No result to share!'); return; }
-        const fullUrl = window.location.origin + _lastResult.share_url;
-        if (navigator.clipboard) { navigator.clipboard.writeText(fullUrl).then(() => alert('✅ Share link copied!\n' + fullUrl)).catch(() => prompt('Copy this link:', fullUrl)); } else { prompt('Copy this link:', fullUrl); }
-    }
+def build_news_search_query(text):
+    # Strip apostrophes/quotes first — GNews treats them as phrase-query syntax
+    # and throws 400 Bad Request on malformed/unbalanced quotes.
+    cleaned_text = text.replace("'", "").replace("’", "").replace('"', "")
+    words = re.findall(r"[A-Za-z0-9]+", cleaned_text.lower())
+    filtered = []
+    seen = set()
+    for word in words:
+        if len(word) < 3 or word in NEWS_QUERY_STOPWORDS or word in seen:
+            continue
+        filtered.append(word)
+        seen.add(word)
+        if len(filtered) >= 10:
+            break
+    if filtered:
+        return ' '.join(filtered)
+    fallback_words = [word for word in words if len(word) >= 3][:10]
+    return ' '.join(fallback_words)
 
-    async function downloadPDF() {
-        if (!_lastResult.verdict) { alert('Run analysis first!'); return; }
-        try { const res = await fetch('/download-pdf', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(_lastResult) }); const blob = await res.blob(); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'fakenews_report.pdf'; a.click(); URL.revokeObjectURL(url); } catch(e) { alert('PDF download failed!'); }
-    }
+def fetch_latest_news(text, max_results=5):
+    if not GNEWS_API_KEY:
+        return []
 
-    function verdictPill(v, s) { return `<span class="risk-pill ${v==='REAL'?'risk-real':'risk-fake'}">${v} ${s}/100</span>`; }
-    function htmlSafe(v) { return String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+    query = build_news_search_query(text)
+    if not query:
+        return []
 
-    async function compareClaims() {
-        const a=document.getElementById('claim_a').value.trim(),b=document.getElementById('claim_b').value.trim(); if(!a||!b){alert('Enter both claims.');return;}
-        document.getElementById('compare-loading').classList.add('show'); document.getElementById('compare-result').classList.remove('show');
-        try{const res=await fetch('/compare-detect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({claim_a:a,claim_b:b})});const data=await res.json();if(data.error){alert(data.error);return;}document.getElementById('compare-grid').innerHTML=`<div class="tool-card"><h4>Claim A</h4><strong>${data.claim_a.verdict} · ${data.claim_a.credibility_score}/100</strong><p>${htmlSafe(data.claim_a.gemini_reason||data.claim_a.input_text)}</p></div><div class="tool-card"><h4>Claim B</h4><strong>${data.claim_b.verdict} · ${data.claim_b.credibility_score}/100</strong><p>${htmlSafe(data.claim_b.gemini_reason||data.claim_b.input_text)}</p></div><div class="tool-card"><h4>Credibility Delta</h4><strong>${data.delta} points</strong><p>${data.summary}</p></div><div class="tool-card"><h4>Clickbait Risk</h4><strong>A ${data.claim_a.clickbait.score}/100 · B ${data.claim_b.clickbait.score}/100</strong><p>Use this with the verdict to spot true-but-sensational framing.</p></div>`;document.getElementById('compare-result').classList.add('show');}catch(e){alert('Comparison failed.');}finally{document.getElementById('compare-loading').classList.remove('show');}
-    }
+    cache_key = query.lower()
+    cached = GNEWS_CACHE.get(cache_key)
+    if cached and time.time() - cached['ts'] < GNEWS_CACHE_TTL_SECONDS:
+        return cached['results']
 
-    async function detectClickbait() {
-        const h=document.getElementById('clickbait_headline').value.trim(),u=document.getElementById('clickbait_url').value.trim(); if(!h&&!u){alert('Enter a headline or URL.');return;}
-        document.getElementById('clickbait-loading').classList.add('show'); document.getElementById('clickbait-result').classList.remove('show');
-        try{const res=await fetch('/clickbait-detect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({headline:h,url:u})});const data=await res.json();if(data.error){alert(data.error);return;}const cls=data.score>=70?'risk-fake':data.score>=40?'risk-mid':'risk-real';document.getElementById('clickbait-grid').innerHTML=`<div class="tool-card"><h4>Risk Score</h4><strong><span class="risk-pill ${cls}">${data.score}/100</span></strong><p>${data.label}</p></div><div class="tool-card"><h4>Signals Found</h4><p>${(data.signals||[]).map(htmlSafe).join('<br>')}</p></div>`;document.getElementById('clickbait-result').classList.add('show');}catch(e){alert('Clickbait check failed.');}finally{document.getElementById('clickbait-loading').classList.remove('show');}
-    }
+    try:
+        response = requests.get(
+            GNEWS_API_URL,
+            params={'q': query, 'lang': 'en', 'max': max_results, 'apikey': GNEWS_API_KEY},
+            timeout=6
+        )
+        response.raise_for_status()
+        data = response.json()
+        articles = []
+        for article in data.get('articles', [])[:max_results]:
+            source = article.get('source') or {}
+            articles.append({
+                'title':        (article.get('title') or '').strip(),
+                'description':  (article.get('description') or '').strip(),
+                'url':          article.get('url', ''),
+                'source':       (source.get('name') or '').strip(),
+                'published_at': (article.get('publishedAt') or '')[:10]
+            })
+        GNEWS_CACHE[cache_key] = {'ts': time.time(), 'results': articles}
+        return articles
+    except Exception as e:
+        print(f"GNews error: {e}")
+        return []
 
-    function handleImg(e) {
-        const file=e.target.files[0];if(!file)return;if(file.size>10*1024*1024){alert('Max 10MB!');e.target.value='';return;}
-        const reader=new FileReader();reader.onload=ev=>{document.getElementById('img-preview').src=ev.target.result;document.getElementById('img-preview-wrap').style.display='block';document.getElementById('img-name').textContent='📁 '+file.name+' ('+(file.size/1024).toFixed(1)+' KB)';document.getElementById('img-btn').disabled=false;};reader.readAsDataURL(file);document.getElementById('img-result').classList.remove('show');
-    }
+def format_latest_news_context(latest_news):
+    if not latest_news:
+        return "No recent news coverage found."
+    lines = []
+    for idx, item in enumerate(latest_news, start=1):
+        title = item.get('title') or 'Untitled'
+        source = item.get('source') or 'Unknown source'
+        published = item.get('published_at') or 'Unknown date'
+        description = item.get('description') or 'No summary available.'
+        lines.append(f"{idx}. {title} | Source: {source} | Date: {published} | Summary: {description}")
+    return "\n".join(lines)
 
-    function detectImage() {
-        const fi=document.getElementById('img-input');if(!fi.files[0]){alert('Select an image!');return;}
-        const btn=document.getElementById('img-btn');btn.disabled=true;btn.textContent='⏳ Analyzing...';
-        document.getElementById('img-loading').classList.add('show');document.getElementById('img-result').classList.remove('show');
-        const fd=new FormData();fd.append('image',fi.files[0]);
-        fetch('/detect-image',{method:'POST',body:fd}).then(r=>r.json()).then(data=>{btn.disabled=false;btn.textContent='🔍 Analyze Image';document.getElementById('img-loading').classList.remove('show');if(data.error){alert(data.error);return;}const isFake=data.final_verdict.includes('FAKE')||data.final_verdict.includes('AI');document.getElementById('img-verdict-banner').className='verdict-banner '+(isFake?'fake':'real');document.getElementById('img-verdict-emoji').textContent=isFake?'⚠️':'✅';document.getElementById('img-verdict-text').textContent=data.final_verdict;document.getElementById('img-verdict-sub').textContent='AI Score: '+data.overall_score+'%';const bar=document.getElementById('img-gauge');bar.style.background=isFake?'linear-gradient(90deg,#ef4444,#f87171)':'linear-gradient(90deg,#10b981,#34d399)';setTimeout(()=>{bar.style.width=data.overall_score+'%';},100);const sc=document.getElementById('img-score');sc.textContent=data.overall_score+'%';sc.style.color=isFake?'#f87171':'#34d399';if(data.sightengine){document.getElementById('img-se-verdict').textContent=data.sightengine.verdict;document.getElementById('img-se-verdict').style.color=data.sightengine.is_fake?'#f87171':'#34d399';document.getElementById('img-se-score').textContent='AI Generated: '+data.sightengine.ai_generated_score+'% | Confidence: '+data.sightengine.confidence+'%';}document.getElementById('img-result').classList.add('show');}).catch(()=>{btn.disabled=false;btn.textContent='🔍 Analyze Image';document.getElementById('img-loading').classList.remove('show');alert('Error!');});
-    }
+def format_fact_check_context(fact_results):
+    if not fact_results:
+        return "No fact-check matches found."
+    lines = []
+    for idx, item in enumerate(fact_results, start=1):
+        text = item.get('text') or 'No claim text'
+        rating = item.get('rating') or 'Unknown'
+        source = item.get('source') or 'Unknown source'
+        lines.append(f"{idx}. {text} | Rating: {rating} | Publisher: {source}")
+    return "\n".join(lines)
 
-    function handleVid(e) {
-        const file=e.target.files[0];if(!file)return;if(file.size>50*1024*1024){alert('Max 50MB!');e.target.value='';return;}
-        document.getElementById('vid-preview').src=URL.createObjectURL(file);document.getElementById('vid-preview-wrap').style.display='block';document.getElementById('vid-name').textContent='📁 '+file.name+' ('+(file.size/1024/1024).toFixed(1)+' MB)';document.getElementById('vid-btn').disabled=false;document.getElementById('vid-result').classList.remove('show');
-    }
+# ─────────────────────────────────────────────────────────────────────────────
+#  GROQ ANALYSIS
+# ─────────────────────────────────────────────────────────────────────────────
+def analyze_with_groq(text, latest_news=None, fact_results=None):
+    try:
+        # Build grounding context from live news + fact-check results
+        grounding_context = ""
 
-    function detectVideo() {
-        const fi=document.getElementById('vid-input');if(!fi.files[0]){alert('Select a video!');return;}
-        const btn=document.getElementById('vid-btn');btn.disabled=true;btn.textContent='⏳ Analyzing (30-60s)...';
-        document.getElementById('vid-loading').classList.add('show');document.getElementById('vid-result').classList.remove('show');
-        const fd=new FormData();fd.append('video',fi.files[0]);
-        fetch('/detect-video',{method:'POST',body:fd}).then(r=>r.json()).then(data=>{btn.disabled=false;btn.textContent='🔍 Analyze Video';document.getElementById('vid-loading').classList.remove('show');if(data.error){alert(data.error);return;}const isDF=data.final_verdict.includes('DEEPFAKE');document.getElementById('vid-verdict-banner').className='verdict-banner '+(isDF?'fake':'real');document.getElementById('vid-verdict-emoji').textContent=isDF?'⚠️':'✅';document.getElementById('vid-verdict-text').textContent=data.final_verdict;document.getElementById('vid-verdict-sub').textContent='Deepfake Score: '+data.overall_score+'%';const bar=document.getElementById('vid-gauge');bar.style.background=isDF?'linear-gradient(90deg,#ef4444,#f87171)':'linear-gradient(90deg,#10b981,#34d399)';setTimeout(()=>{bar.style.width=data.overall_score+'%';},100);const sc=document.getElementById('vid-score');sc.textContent=data.overall_score+'%';sc.style.color=isDF?'#f87171':'#34d399';if(data.sightengine){document.getElementById('vid-frames').textContent=data.sightengine.frames_analyzed+' frames';document.getElementById('vid-frames').style.color='#a78bfa';document.getElementById('vid-max').textContent=data.sightengine.max_deepfake_score+'%';document.getElementById('vid-max').style.color=isDF?'#f87171':'#34d399';}document.getElementById('vid-result').classList.add('show');}).catch(()=>{btn.disabled=false;btn.textContent='🔍 Analyze Video';document.getElementById('vid-loading').classList.remove('show');alert('Error!');});
-    }
+        if latest_news:
+            grounding_context += "\n\nLIVE NEWS EVIDENCE (from GNews, use this to verify recency/accuracy):\n"
+            for item in latest_news:
+                grounding_context += f"- {item}\n"
 
-    // ── VOICE — FIXED: auto-resume when switching back to voice tab ────────────
-    let recognition       = null;
-    let finalText         = "";
-    let savedTranscript   = "";   // saves partial transcript during tab switch
-    let voiceResumePending  = false;
-    let voiceStopReason   = null;
-    let voiceAwaitingStop = false;
+        if fact_results:
+            grounding_context += "\n\nFACT-CHECK API RESULTS:\n"
+            for item in fact_results:
+                grounding_context += f"- {item}\n"
 
-    function setVoiceState(state, statusText) {
-        const orb    = document.getElementById('voice-orb');
-        const btn    = document.getElementById('voice-hold-btn');
-        const status = document.getElementById('voice-status');
-        if (orb) {
-            orb.className = 'voice-orb';
-            if (state === 'listening') orb.classList.add('listening');
-            if (state === 'speaking')  orb.classList.add('speaking');
+        prompt = f"""You are a highly accurate fact-verification expert with complete knowledge of India and the world up to 2026.
+
+Your job is to verify whether the given statement/news is REAL (factually correct) or FAKE (factually incorrect or misleading).
+
+STATEMENT TO VERIFY:
+"{text}"
+{grounding_context}
+
+IMPORTANT RULES:
+1. Judge ONLY from the evidence available: the INDIAN KNOWLEDGE BASE below, LIVE NEWS EVIDENCE and FACT-CHECK API RESULTS. Do NOT judge from your own memory.
+2. If the evidence clearly CONFIRMS the statement -> verdict "REAL" with credibility_score 85-100
+3. If the evidence clearly CONTRADICTS the statement -> verdict "FAKE" with credibility_score 0-40
+4. If the evidence is missing, unrelated or unclear -> verdict "NO_DATA" with credibility_score 50. Absence of evidence is NOT proof of fake. NEVER guess.
+5. Unverifiable opinions or predictions -> verdict "NO_DATA"
+6. If LIVE NEWS EVIDENCE or FACT-CHECK API RESULTS are provided above, PRIORITIZE them over the knowledge base, they are more current.
+
+INDIAN KNOWLEDGE BASE (Updated till June 2026):
+
+NATIONAL:
+- Capitals: Ranchi=Jharkhand, Patna=Bihar, Lucknow=UP, Mumbai=Maharashtra, Delhi=India, Bhopal=MP, Jaipur=Rajasthan, Chennai=TN, Hyderabad=Telangana, Bengaluru=Karnataka
+- PM: Narendra Modi (BJP), President: Droupadi Murmu
+- States: India has 28 states and 8 UTs
+- Operation Sindoor: Indian military operation 2025
+- Kerala renamed to "Keralam": Union Cabinet approved Feb 2026, Kerala (Alteration of Name) Bill 2026
+
+SPORTS (2025-26):
+- T20 World Cup 2026 Winner: INDIA (beat New Zealand by 96 runs in final, 8 March 2026, Narendra Modi Stadium Ahmedabad). India became first team to defend the title and win it 3 times, first host nation to win it. Sanju Samson = Player of Tournament, Jasprit Bumrah = Player of Match in final.
+- T20 World Cup 2024 Winner: India (beat South Africa)
+- IPL 2025 Winner: Royal Challengers Bengaluru (RCB)
+- IPL 2024 Winner: Kolkata Knight Riders (KKR)
+- Paris Olympics 2024: India won 6 medals, Neeraj Chopra won silver in javelin
+
+STATE POLITICS (as of mid-2026, CMs change frequently - verify carefully):
+- Jharkhand CM: Hemant Soren | Bihar CM: Samrat Choudhary (new 2026)
+- Kerala CM: V. D. Satheesan (UDF, new May 2026, replaced Pinarayi Vijayan after LDF lost election)
+- Tamil Nadu CM: Chandrasekaran Joseph Vijay (TVK party, new May 2026)
+- West Bengal CM: Suvendu Adhikari (BJP, first BJP CM of WB, new May 2026)
+- Delhi CM: Rekha Gupta | UP CM: Yogi Adityanath | Maharashtra CM: Devendra Fadnavis
+- Telangana CM: Revanth Reddy | Karnataka CM: Siddaramaiah | Punjab CM: Bhagwant Mann
+
+ENTERTAINMENT (2025-26):
+- Highest grossing Hindi film 2025: Dhurandhar
+- Other major hits: Chhaava, Saiyaara, Border 2 (2026)
+- Mohanlal received Dadasaheb Phalke Award (2025)
+
+ECONOMY/DEFENCE:
+- S&P upgraded India's sovereign credit rating in August 2025
+- Income tax: up to 12 lakh rupees made tax-free in Union Budget
+- Agni Prime missile: successful rail-based launch test in 2025
+- AK-203 rifles: Made-in-India rollout for Indian Army
+
+GOVERNMENT SCHEMES: PM Kisan, Ayushman Bharat, Jan Dhan, MSP for 22 crops via PM-AASHA
+
+IMPORTANT: Your training data may predate some 2026 events listed above (e.g. T20 World Cup 2026 result, Kerala renaming, new state CMs).
+TRUST THE FACTS GIVEN IN THIS KNOWLEDGE BASE over your own internal assumptions about what "hasn't happened yet" -
+these events are confirmed and dated. Do not mark a statement FAKE merely because your own knowledge cutoff predates it.
+
+Respond ONLY in this exact JSON format (no markdown, no extra text):
+{{
+    "verdict": "REAL or FAKE or NO_DATA",
+    "credibility_score": 95,
+    "confidence": 95,
+    "reason": "Brief explanation in 1-2 sentences",
+    "facts": ["fact1", "fact2"]
+}}"""
+
+        response = groq_client.chat.completions.create(
+            model="openai/gpt-oss-120b",
+            messages=[{"role": "user", "content": prompt}],
+            max_tokens=1500,
+            temperature=0.1
+        )
+
+        response_text = response.choices[0].message.content.strip()
+        if '```json' in response_text:
+            response_text = response_text.split('```json')[1].split('```')[0].strip()
+        elif '```' in response_text:
+            response_text = response_text.split('```')[1].split('```')[0].strip()
+
+        start = response_text.find('{')
+        end = response_text.rfind('}') + 1
+        if start != -1 and end > start:
+            response_text = response_text[start:end]
+
+        result = json.loads(response_text)
+
+        verdict = str(result.get('verdict', 'NO_DATA')).upper().strip()
+        if verdict not in ('REAL', 'FAKE', 'NO_DATA'):
+            verdict = 'NO_DATA'
+
+        return {
+            'verdict': verdict,
+            'credibility_score': int(result.get('credibility_score', 50)),
+            'confidence': float(result.get('confidence', 50)),
+            'reason': result.get('reason', ''),
+            'gemini_facts': result.get('facts', [])
         }
-        if (btn) {
-            btn.classList.toggle('active', state === 'listening');
-            btn.disabled = voiceAwaitingStop;
-            btn.textContent = state === 'listening' ? '🛑 Stop listening'
-                : voiceAwaitingStop    ? '⏳ Preparing...'
-                : voiceResumePending   ? '▶️ Resume listening'
-                : '🎙️ Start listening';
-        }
-        if (statusText !== undefined && status) status.textContent = statusText;
-    }
+    except Exception as e:
+        print(f"Groq error: {e}")
+        return None
 
-    function setupRecognition() {
-        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SR) { document.getElementById('voice-status').textContent = "Please use Chrome for voice input."; return null; }
-        const r = new SR();
-        r.lang = 'hi-IN'; r.continuous = false; r.interimResults = true;
+# ─────────────────────────────────────────────────────────────────────────────
+#  CRICKET
+# ─────────────────────────────────────────────────────────────────────────────
+CRICKET_KEYWORDS = [
+    'cricket','ipl','match','wicket','batting','bowling',
+    'test match','odi','t20','bcci','runs','over','innings',
+    'six','four','stumped','lbw','yorker','bouncer',
+    'dc','mi','csk','rcb','kkr','srh','rr','pbks','lsg','gt',
+    'delhi capitals','mumbai indians','chennai','bangalore',
+    'kohli','rohit','dhoni','bumrah','pandya'
+]
 
-        r.onstart = () => {
-            if (recognition !== r) return;
-            finalText = savedTranscript;   // restore saved partial transcript
-            savedTranscript = "";
-            voiceAwaitingStop = false; voiceResumePending = false; voiceStopReason = null;
-            setVoiceState('listening', "Listening... Click again to stop.");
-        };
-        r.onresult = (e) => {
-            if (recognition !== r) return;
-            let interim = "";
-            for (let i = e.resultIndex; i < e.results.length; i++) {
-                if (e.results[i].isFinal) finalText += e.results[i][0].transcript;
-                else interim += e.results[i][0].transcript;
+def is_cricket_news(text):
+    return any(kw in text.lower() for kw in CRICKET_KEYWORDS)
+
+def get_cricket_scores():
+    try:
+        url = "https://cricbuzz-cricket.p.rapidapi.com/matches/v1/live"
+        headers = {"X-RapidAPI-Key": RAPIDAPI_KEY, "X-RapidAPI-Host": "cricbuzz-cricket.p.rapidapi.com"}
+        response = requests.get(url, headers=headers, timeout=10)
+        data = response.json()
+        matches = []
+        for match_type in data.get("typeMatches", []):
+            for series in match_type.get("seriesMatches", []):
+                series_data = series.get("seriesAdWrapper", {})
+                for m in series_data.get("matches", []):
+                    info  = m.get("matchInfo", {})
+                    score = m.get("matchScore", {})
+                    t1    = info.get("team1", {})
+                    t2    = info.get("team2", {})
+                    t1i   = score.get("team1Score", {}).get("inngs1", {})
+                    t2i   = score.get("team2Score", {}).get("inngs1", {})
+                    matches.append({
+                        "team1":      t1.get("teamSName", t1.get("teamName", "Team 1")),
+                        "team2":      t2.get("teamSName", t2.get("teamName", "Team 2")),
+                        "status":     info.get("status", "Live"),
+                        "seriesName": series_data.get("seriesName", ""),
+                        "t1score":    f"{t1i.get('runs','-')}/{t1i.get('wickets','-')} ({t1i.get('overs','-')} ov)" if t1i else "-",
+                        "t2score":    f"{t2i.get('runs','-')}/{t2i.get('wickets','-')} ({t2i.get('overs','-')} ov)" if t2i else "-",
+                    })
+        return matches[:5]
+    except:
+        return []
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  IMAGE DETECTION
+# ─────────────────────────────────────────────────────────────────────────────
+def analyze_image_sightengine(image_file):
+    try:
+        response = requests.post(
+            'https://api.sightengine.com/1.0/check.json',
+            files={'media': image_file},
+            data={'models': 'genai', 'api_user': SIGHTENGINE_USER, 'api_secret': SIGHTENGINE_SECRET},
+            timeout=30
+        )
+        data = response.json()
+        if data.get('status') == 'success':
+            genai_score = data.get('type', {}).get('ai_generated', 0)
+            is_ai = genai_score > 0.5
+            return {
+                'source':             'Sightengine',
+                'ai_generated_score': round(genai_score * 100, 1),
+                'is_fake':            is_ai,
+                'verdict':            'AI GENERATED / FAKE' if is_ai else 'LIKELY REAL',
+                'confidence':         round(genai_score * 100 if is_ai else (1 - genai_score) * 100, 1)
             }
-            document.getElementById('voice-transcript').textContent = finalText || interim;
-        };
-        r.onend = () => {
-            if (recognition !== r) return;
-            const reason = voiceStopReason;
-            recognition = null; voiceAwaitingStop = false; voiceStopReason = null;
+        return None
+    except Exception as e:
+        print(f"Sightengine image error: {e}")
+        return None
 
-            if (reason === 'tab-switch') {
-                voiceResumePending = true;
-                setVoiceState('idle', "Voice paused — will auto-resume on return.");
-                return;
-            }
-            if (finalText.trim()) {
-                setVoiceState('idle', "Analyzing...");
-                sendVoiceToAI(finalText.trim());
-                return;
-            }
-            setVoiceState('idle', reason === 'toggle-off' ? "Voice stopped." : "Nothing heard. Try again.");
-        };
-        r.onerror = (e) => {
-            if (recognition !== r) return;
-            if (e.error === 'aborted' && (voiceStopReason === 'toggle-off' || voiceStopReason === 'tab-switch')) {
-                const wasTab = voiceStopReason === 'tab-switch';
-                recognition = null; voiceAwaitingStop = false; voiceStopReason = null;
-                voiceResumePending = wasTab;
-                setVoiceState('idle', wasTab ? "Voice paused — will auto-resume on return." : "Voice stopped.");
-                return;
-            }
-            recognition = null; voiceAwaitingStop = false; voiceStopReason = null;
-            setVoiceState('idle', "Error: " + e.error);
-        };
-        return r;
-    }
-
-    function startListening() {
-        if (recognition) return;
-        recognition = setupRecognition();
-        if (!recognition) return;
-        try { recognition.start(); }
-        catch { recognition = null; setVoiceState('idle', "Could not start. Try again."); }
-    }
-
-    function stopListening(reason = 'toggle-off') {
-        if (!recognition) {
-            if (reason === 'tab-switch') voiceResumePending = true;
-            setVoiceState('idle', reason === 'tab-switch' ? "Voice paused." : "Voice stopped.");
-            return;
+# ─────────────────────────────────────────────────────────────────────────────
+#  VIDEO DETECTION
+# ─────────────────────────────────────────────────────────────────────────────
+def analyze_video_sightengine(video_file):
+    try:
+        import cv2, tempfile
+        with tempfile.NamedTemporaryFile(delete=False, suffix='.mp4') as tmp:
+            video_file.save(tmp.name)
+            tmp_path = tmp.name
+        cap          = cv2.VideoCapture(tmp_path)
+        total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+        sample_positions = [int(total_frames * p) for p in [0.05,0.15,0.25,0.35,0.45,0.55,0.65,0.75,0.85,0.95]]
+        frame_scores = []
+        for pos in sample_positions:
+            cap.set(cv2.CAP_PROP_POS_FRAMES, pos)
+            ret, frame = cap.read()
+            if not ret:
+                continue
+            with tempfile.NamedTemporaryFile(delete=False, suffix='.jpg') as img_tmp:
+                cv2.imwrite(img_tmp.name, frame)
+                img_path = img_tmp.name
+            with open(img_path, 'rb') as img_file:
+                response = requests.post(
+                    'https://api.sightengine.com/1.0/check.json',
+                    files={'media': img_file},
+                    data={'models': 'deepfake', 'api_user': SIGHTENGINE_USER, 'api_secret': SIGHTENGINE_SECRET},
+                    timeout=20
+                )
+            os.unlink(img_path)
+            data = response.json()
+            if data.get('status') == 'success':
+                frame_scores.append(data.get('face', {}).get('deepfake', 0))
+        cap.release()
+        os.unlink(tmp_path)
+        if not frame_scores:
+            return None
+        avg_score = sum(frame_scores) / len(frame_scores)
+        max_score = max(frame_scores)
+        is_deepfake = avg_score > 0.5
+        return {
+            'frames_analyzed':    len(frame_scores),
+            'avg_deepfake_score': round(avg_score * 100, 1),
+            'max_deepfake_score': round(max_score * 100, 1),
+            'is_deepfake':        is_deepfake,
+            'verdict':            'DEEPFAKE DETECTED' if is_deepfake else 'LIKELY AUTHENTIC',
+            'confidence':         round(avg_score * 100 if is_deepfake else (1 - avg_score) * 100, 1)
         }
-        voiceStopReason = reason;
-        if (reason === 'tab-switch') {
-            savedTranscript = finalText;   // save what was heard
-            finalText = "";
-            voiceAwaitingStop = true;
-            try { recognition.abort(); } catch {}
-        } else {
-            recognition.stop();
+    except Exception as e:
+        print(f"Video analysis error: {e}")
+        return None
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  LANGUAGE
+# ─────────────────────────────────────────────────────────────────────────────
+LANGUAGE_DISPLAY_NAMES = {
+    'en':'English','hi':'Hindi','ta':'Tamil','te':'Telugu',
+    'mr':'Marathi','gu':'Gujarati','pa':'Punjabi','bn':'Bengali',
+    'ml':'Malayalam','kn':'Kannada','ur':'Urdu','or':'Odia',
+}
+
+def translate_to_english(text):
+    try:
+        lang_code = detect_language(text)
+        lang_name = LANGUAGE_DISPLAY_NAMES.get(lang_code, lang_code)
+        if lang_code != 'en':
+            translated = GoogleTranslator(source='auto', target='en').translate(text)
+            return translated, lang_name
+        return text, 'English'
+    except:
+        return text, 'English'
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  FACT CHECK API
+# ─────────────────────────────────────────────────────────────────────────────
+FACT_CHECK_API_KEY = os.getenv('FACT_CHECK_API_KEY')
+
+def check_facts(text):
+    try:
+        short_query = ' '.join(text.split()[:10])
+        url    = "https://factchecktools.googleapis.com/v1alpha1/claims:search"
+        params = {'query': short_query, 'key': FACT_CHECK_API_KEY, 'languageCode': 'en'}
+        response = requests.get(url, params=params, timeout=5)
+        data = response.json()
+        results = []
+        for claim in data.get('claims', [])[:3]:
+            review = claim.get('claimReview', [{}])[0]
+            results.append({
+                'text':   claim.get('text', ''),
+                'rating': review.get('textualRating', 'Unknown'),
+                'source': review.get('publisher', {}).get('name', ''),
+                'url':    review.get('url', '')
+            })
+        return results
+    except:
+        return []
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  SOURCE REPUTATION
+# ─────────────────────────────────────────────────────────────────────────────
+SOURCE_REPUTATION = {
+    'thehindu.com':       {'tier': 1, 'label': 'Highly Credible',      'desc': 'Major Indian newspaper'},
+    'hindustantimes.com': {'tier': 1, 'label': 'Highly Credible',      'desc': 'Major Indian newspaper'},
+    'ndtv.com':           {'tier': 1, 'label': 'Highly Credible',      'desc': 'Indian news channel'},
+    'aajtak.in':          {'tier': 1, 'label': 'Highly Credible',      'desc': 'Indian news channel'},
+    'bbc.com':            {'tier': 1, 'label': 'Highly Credible',      'desc': 'International broadcaster'},
+    'reuters.com':        {'tier': 1, 'label': 'Highly Credible',      'desc': 'International wire service'},
+    'indianexpress.com':  {'tier': 1, 'label': 'Highly Credible',      'desc': 'Major Indian newspaper'},
+    'timesofindia.com':   {'tier': 1, 'label': 'Highly Credible',      'desc': 'Major Indian newspaper'},
+    'theonion.com':       {'tier': 2, 'label': 'Satire',               'desc': 'Satirical website'},
+    'postcard.news':      {'tier': 3, 'label': 'Known Misinformation', 'desc': 'Flagged by AltNews'},
+}
+
+def check_source_reputation(url):
+    try:
+        domain = urlparse(url).netloc.replace('www.', '')
+        if domain in SOURCE_REPUTATION:
+            return {'found': True, **SOURCE_REPUTATION[domain]}
+        return {'found': False}
+    except:
+        return {'found': False}
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  DATABASE
+# ─────────────────────────────────────────────────────────────────────────────
+def get_db():
+    return psycopg2.connect(
+        host=os.getenv('DB_HOST'), port=os.getenv('DB_PORT'),
+        user=os.getenv('DB_USER'), password=os.getenv('DB_PASSWORD'),
+        dbname=os.getenv('DB_NAME'), sslmode='require'
+    )
+
+def dict_cursor(conn):
+    return conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+
+# ── DB INIT ───────────────────────────────────────────────────────────────────
+def init_db_extras():
+    """Add new columns & tables (safe to re-run)."""
+    try:
+        db  = get_db()
+        cur = db.cursor()
+        # email verification columns
+        cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS is_verified   BOOLEAN DEFAULT FALSE")
+        cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS verify_token  TEXT")
+        # shared results table
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS shared_results (
+                id             SERIAL PRIMARY KEY,
+                share_id       UUID UNIQUE NOT NULL DEFAULT gen_random_uuid(),
+                input_text     TEXT,
+                verdict        VARCHAR(10),
+                credibility_score INT,
+                reason         TEXT,
+                created_at     TIMESTAMP DEFAULT NOW()
+            )
+        """)
+        # chatbot history table
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS chatbot_history (
+                id         SERIAL PRIMARY KEY,
+                user_id    INT REFERENCES users(id) ON DELETE CASCADE,
+                role       VARCHAR(10),
+                content    TEXT,
+                created_at TIMESTAMP DEFAULT NOW()
+            )
+        """)
+        # ── NEW: user feedback table ──────────────────────────────────────────
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS detection_feedback (
+                id                SERIAL PRIMARY KEY,
+                user_id           INT REFERENCES users(id) ON DELETE SET NULL,
+                share_id          UUID,
+                feedback          VARCHAR(15) NOT NULL,
+                verdict           VARCHAR(10),
+                credibility_score INT,
+                input_text        TEXT,
+                created_at        TIMESTAMP DEFAULT NOW()
+            )
+        """)
+        # ── NEW: dynamic current affairs table ───────────────────────────────
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS dynamic_facts (
+                id         SERIAL PRIMARY KEY,
+                keyword    TEXT UNIQUE NOT NULL,
+                fact       TEXT NOT NULL,
+                source     VARCHAR(50) DEFAULT 'auto',
+                active     BOOLEAN DEFAULT TRUE,
+                created_at TIMESTAMP DEFAULT NOW(),
+                updated_at TIMESTAMP DEFAULT NOW()
+            )
+        """)
+        db.commit()
+        db.close()
+    except Exception as e:
+        print(f"init_db_extras error: {e}")
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  USER MODEL
+# ─────────────────────────────────────────────────────────────────────────────
+class User(UserMixin):
+    def __init__(self, id, username, email, is_verified=False):
+        self.id          = id
+        self.username    = username
+        self.email       = email
+        self.is_verified = is_verified
+
+@login_manager.user_loader
+def load_user(user_id):
+    try:
+        db  = get_db()
+        cur = dict_cursor(db)
+        cur.execute("SELECT * FROM users WHERE id = %s", (user_id,))
+        user = cur.fetchone()
+        db.close()
+        if user:
+            return User(user['id'], user['username'], user['email'], user.get('is_verified', False))
+    except:
+        pass
+    return None
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  PDF REPORT GENERATOR
+# ─────────────────────────────────────────────────────────────────────────────
+def generate_pdf_report(data: dict) -> bytes:
+    pdf = FPDF()
+    pdf.add_page()
+    pdf.set_auto_page_break(auto=True, margin=15)
+
+    pdf.set_fill_color(108, 99, 255)
+    pdf.rect(0, 0, 210, 28, 'F')
+    pdf.set_font('Helvetica', 'B', 18)
+    pdf.set_text_color(255, 255, 255)
+    pdf.set_y(8)
+    pdf.cell(0, 10, 'FakeNews Detector - Analysis Report', align='C', new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font('Helvetica', '', 9)
+    pdf.cell(0, 6, f"Generated: {datetime.now().strftime('%d %B %Y, %I:%M %p')}  |  Powered by Groq AI", align='C', new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(8)
+
+    verdict = data.get('verdict', 'UNKNOWN')
+    score   = data.get('credibility_score', 0)
+    is_real = verdict == 'REAL'
+    if verdict not in ('REAL', 'FAKE'):
+        pdf.set_fill_color(110, 110, 110)
+    elif is_real:
+        pdf.set_fill_color(40, 167, 69)
+    else:
+        pdf.set_fill_color(220, 53, 69)
+    pdf.set_text_color(255, 255, 255)
+    pdf.set_font('Helvetica', 'B', 14)
+    label = 'REAL NEWS' if is_real else ('FAKE NEWS' if verdict == 'FAKE' else 'NO DATA FOUND')
+    pdf.cell(0, 12, f'Verdict: {label}', align='C', fill=True, new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(4)
+
+    pdf.set_text_color(50, 50, 50)
+    pdf.set_font('Helvetica', 'B', 12)
+    pdf.cell(0, 8, f'Credibility Score: {score}/100', new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(3)
+
+    pdf.set_draw_color(108, 99, 255)
+    pdf.set_line_width(0.5)
+    pdf.line(10, pdf.get_y(), 200, pdf.get_y())
+    pdf.ln(5)
+
+    pdf.set_text_color(50, 50, 50)
+    pdf.set_font('Helvetica', 'B', 11)
+    pdf.cell(0, 7, 'Analyzed Content:', new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font('Helvetica', '', 9)
+    input_text = data.get('input_text', '')[:600]
+    input_text = input_text.encode('latin-1', 'replace').decode('latin-1')
+    pdf.set_fill_color(245, 245, 250)
+    pdf.multi_cell(0, 6, input_text, fill=True)
+    pdf.ln(4)
+
+    reason = data.get('reason', '')
+    if reason:
+        pdf.set_font('Helvetica', 'B', 11)
+        pdf.set_text_color(50, 50, 50)
+        pdf.cell(0, 7, 'AI Reasoning:', new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font('Helvetica', '', 9)
+        reason = reason.encode('latin-1', 'replace').decode('latin-1')
+        pdf.multi_cell(0, 6, reason)
+        pdf.ln(4)
+
+    facts = data.get('facts', [])
+    if facts:
+        pdf.set_font('Helvetica', 'B', 11)
+        pdf.set_text_color(50, 50, 50)
+        pdf.cell(0, 7, 'Key Facts:', new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font('Helvetica', '', 9)
+        for f in facts[:5]:
+            f = f.encode('latin-1', 'replace').decode('latin-1')
+            pdf.cell(0, 6, f'  - {f}', new_x="LMARGIN", new_y="NEXT")
+        pdf.ln(4)
+
+    pdf.set_font('Helvetica', 'B', 11)
+    pdf.set_text_color(50, 50, 50)
+    pdf.cell(0, 7, 'Summary:', new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(2)
+    rows = [
+        ('Detected Language', data.get('detected_lang', 'English')),
+        ('Confidence',        f"{data.get('confidence', 0):.1f}%"),
+        ('Source Reputation', data.get('source_label', 'N/A')),
+        ('Fact-Check Results', str(len(data.get('fact_results', []))) + ' found'),
+    ]
+    pdf.set_font('Helvetica', '', 9)
+    for i, (k, v) in enumerate(rows):
+        if i % 2 == 0:
+            pdf.set_fill_color(235, 232, 255)
+        else:
+            pdf.set_fill_color(255, 255, 255)
+        pdf.set_text_color(80, 80, 80)
+        pdf.cell(70, 7, k, border=1, fill=True)
+        pdf.set_text_color(30, 30, 30)
+        pdf.cell(120, 7, str(v), border=1, fill=True, new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(8)
+
+    pdf.set_draw_color(200, 200, 200)
+    pdf.line(10, pdf.get_y(), 200, pdf.get_y())
+    pdf.ln(3)
+    pdf.set_font('Helvetica', 'I', 8)
+    pdf.set_text_color(150, 150, 150)
+    pdf.cell(0, 6, 'FakeNews Detector | Built by Kartik Kumar Tiwari | MCA Final Year | Doranda College, Ranchi', align='C', new_x="LMARGIN", new_y="NEXT")
+
+    buf = io.BytesIO()
+    buf.write(pdf.output())
+    buf.seek(0)
+    return buf.read()
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  EMAIL VERIFICATION HELPERS
+# ─────────────────────────────────────────────────────────────────────────────
+def send_verification_email(email, token):
+    verify_url = url_for('verify_email', token=token, _external=True)
+    msg = Message(
+        subject="✅ Verify your FakeNews Detector account",
+        recipients=[email],
+        html=f"""
+        <div style="font-family:Arial,sans-serif;max-width:500px;margin:auto;padding:30px;
+                    border-radius:12px;background:#1a1a2e;color:#fff;">
+          <h2 style="color:#6c63ff;">🔍 FakeNews Detector</h2>
+          <p>Click the button below to verify your email address:</p>
+          <a href="{verify_url}"
+             style="display:inline-block;padding:12px 28px;background:#6c63ff;
+                    color:#fff;border-radius:8px;text-decoration:none;font-weight:bold;margin:16px 0;">
+            Verify My Email
+          </a>
+          <p style="color:#aaa;font-size:12px;">
+            If you didn't register, ignore this email.<br>
+            Built by Kartik Kumar Tiwari • MCA Final Year • Doranda College, Ranchi
+          </p>
+        </div>"""
+    )
+    try:
+        mail.send(msg)
+        return True
+    except Exception as e:
+        print(f"Mail error: {e}")
+        return False
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  ROUTES
+# ─────────────────────────────────────────────────────────────────────────────
+@app.route('/')
+def index():
+    return render_template('index.html')
+
+# ── REGISTER ──────────────────────────────────────────────────────────────────
+@app.route('/register', methods=['GET', 'POST'])
+def register():
+    if request.method == 'POST':
+        try:
+            username = request.form['username']
+            email    = request.form['email']
+            password = bcrypt.generate_password_hash(request.form['password']).decode('utf-8')
+            token    = secrets.token_urlsafe(32)
+            db  = get_db()
+            cur = dict_cursor(db)
+            cur.execute(
+                "INSERT INTO users (username, email, password, is_verified, verify_token) VALUES (%s,%s,%s,%s,%s)",
+                (username, email, password, False, token)
+            )
+            db.commit()
+            db.close()
+            send_verification_email(email, token)
+            return render_template('login.html',
+                                   msg='Registration successful! Check your email to verify your account.')
+        except:
+            return render_template('register.html', msg='Username or email already exists!')
+    return render_template('register.html')
+
+# ── EMAIL VERIFY ──────────────────────────────────────────────────────────────
+@app.route('/verify-email/<token>')
+def verify_email(token):
+    try:
+        db  = get_db()
+        cur = dict_cursor(db)
+        cur.execute("SELECT * FROM users WHERE verify_token = %s", (token,))
+        user = cur.fetchone()
+        if user:
+            cur.execute("UPDATE users SET is_verified=TRUE, verify_token=NULL WHERE id=%s", (user['id'],))
+            db.commit()
+            db.close()
+            return render_template('login.html', msg='✅ Email verified! You can now login.')
+        db.close()
+        return render_template('login.html', msg='❌ Invalid or expired verification link.')
+    except Exception as e:
+        return render_template('login.html', msg='Error: ' + str(e))
+
+# ── LOGIN ─────────────────────────────────────────────────────────────────────
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        try:
+            email    = request.form['email']
+            password = request.form['password']
+            db  = get_db()
+            cur = dict_cursor(db)
+            cur.execute("SELECT * FROM users WHERE email = %s", (email,))
+            user = cur.fetchone()
+            db.close()
+            if user and bcrypt.check_password_hash(user['password'], password):
+                if not user.get('is_verified', True):
+                    return render_template('login.html',
+                                           msg='Please verify your email first. Check your inbox.')
+                login_user(User(user['id'], user['username'], user['email'], user.get('is_verified', False)))
+                return redirect('/detector')
+            return render_template('login.html', msg='Invalid credentials!')
+        except Exception as e:
+            return render_template('login.html', msg='Error: ' + str(e))
+    return render_template('login.html')
+
+# ── GOOGLE LOGIN ──────────────────────────────────────────────────────────────
+@app.route('/auth/google')
+def google_login():
+    redirect_uri = url_for('google_callback', _external=True)
+    return google.authorize_redirect(redirect_uri)
+
+@app.route('/auth/google/callback')
+def google_callback():
+    try:
+        token     = google.authorize_access_token()
+        user_info = token.get('userinfo') or google.userinfo()
+        email     = user_info['email']
+        name      = user_info.get('name', email.split('@')[0])
+        db  = get_db()
+        cur = dict_cursor(db)
+        cur.execute("SELECT * FROM users WHERE email = %s", (email,))
+        user = cur.fetchone()
+        if not user:
+            cur.execute(
+                "INSERT INTO users (username, email, password, is_verified) VALUES (%s,%s,%s,%s) RETURNING *",
+                (name, email, bcrypt.generate_password_hash('google_oauth_user').decode('utf-8'), True)
+            )
+            db.commit()
+            cur.execute("SELECT * FROM users WHERE email = %s", (email,))
+            user = cur.fetchone()
+        db.close()
+        login_user(User(user['id'], user['username'], user['email'], True))
+        return redirect('/detector')
+    except Exception as e:
+        print(f"Google OAuth error: {e}")
+        return redirect('/login')
+
+@app.route('/logout')
+@login_required
+def logout():
+    logout_user()
+    return redirect('/')
+
+@app.route('/detector')
+def detector():
+    return render_template('detector.html')
+
+@app.route('/free')
+def free_detector():
+    return render_template('detector.html')
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  MAIN DETECT
+# ─────────────────────────────────────────────────────────────────────────────
+def conservative_ml_fallback(text, fact_results):
+    """ML is advisory; only an exact reviewed claim can support a verdict."""
+    result = {'verdict': 'NO_DATA', 'credibility_score': 50,
+              'confidence': 0, 'reason': 'No data found: insufficient reliable evidence.',
+              'gemini_facts': [], 'ml_prediction': None}
+    try:
+        label = str(model.predict([text.lower().strip()])[0]).upper()
+        if label in ('REAL', 'FAKE'):
+            result['ml_prediction'] = label
+    except Exception as e:
+        print(f"ML fallback error: {e}")
+    def normalize(value):
+        return ' '.join(value.casefold().split()).rstrip('.!?')
+    matches = []
+    for item in fact_results or []:
+        claim = item.get('text', '')
+        if not claim or normalize(claim) != normalize(text):
+            continue
+        if not item.get('source') or not item.get('url'):
+            continue
+        rating = normalize(item.get('rating', ''))
+        if rating in ('true', 'correct', 'real', 'accurate'):
+            matches.append(('REAL', item))
+        elif rating in ('false', 'fake', 'incorrect'):
+            matches.append(('FAKE', item))
+    labels = {label for label, _ in matches}
+    if len(labels) == 1 and result['ml_prediction'] in labels:
+        label = result['ml_prediction']
+        result.update(verdict=label, credibility_score=85 if label == 'REAL' else 20,
+                      reason='Fallback: exact fact-check match agrees with the ML prediction.',
+                      gemini_facts=[f"{item['source']}: {item['rating']} ({item['url']})" for _, item in matches])
+    return result
+
+
+@app.route('/detect', methods=['POST'])
+def detect():
+    text = request.form.get('news_text', '')
+    url  = request.form.get('news_url', '')
+
+    if url:
+        try:
+            response = requests.get(url, timeout=10)
+            soup = BeautifulSoup(response.content, 'html.parser')
+            text = ' '.join([p.get_text() for p in soup.find_all('p')])
+        except:
+            return jsonify({'error': 'Could not fetch content from URL!'})
+
+    if not text.strip():
+        return jsonify({'error': 'Please enter some text!'})
+
+    english_text, detected_lang = translate_to_english(text)
+    fact_results = check_facts(english_text)
+    latest_news  = fetch_latest_news(english_text)
+    groq_result  = analyze_with_groq(english_text, latest_news=latest_news, fact_results=fact_results)
+
+    # A successful NO_DATA verdict must never be replaced by an ML guess.
+    if groq_result is None:
+        groq_result = conservative_ml_fallback(english_text, fact_results)
+    prediction        = groq_result['verdict']
+    credibility_score = groq_result['credibility_score']
+    confidence        = groq_result['confidence']
+    gemini_reason     = groq_result['reason']
+    gemini_facts      = groq_result['gemini_facts']
+    if prediction == 'NO_DATA':
+        credibility_score = 50
+        confidence = 0
+
+    # ── Indian Facts: ab sirf DISPLAY ke liye, verdict/score ko affect nahi karta ──
+    indian_facts_matched = check_indian_facts(english_text)
+
+    reputation = {}
+    source_credibility = {}
+    if url:
+        reputation = check_source_reputation(url)
+        source_credibility = get_source_credibility(url)
+        # NO_DATA me score adjust nahi karte
+        if prediction != 'NO_DATA':
+            if reputation.get('tier') == 3:
+                credibility_score = max(0, credibility_score - 20)
+            if source_credibility.get('label') == 'Trusted':
+                credibility_score = min(100, credibility_score + 5)
+            elif source_credibility.get('label') == 'Unreliable':
+                credibility_score = max(0, credibility_score - 25)
+                
+                
+    # ── SCAM / PHISHING PATTERN CHECK ─────────────────────────────────────────
+    scam_result = detect_scam_patterns(f"{text} {english_text}")
+    # Scam warnings remain visible, but do not override factual verdicts.
+
+    cricket_scores = []
+
+    share_id = None
+    db = None
+    try:
+        db = get_db()
+        cur = dict_cursor(db)
+        new_share_id = str(uuid.uuid4())
+        cur.execute(
+            """INSERT INTO shared_results (share_id, input_text, verdict, credibility_score, reason)
+               VALUES (%s,%s,%s,%s,%s)""",
+            (new_share_id, text[:500], prediction, credibility_score, gemini_reason)
+        )
+        db.commit()
+        share_id = new_share_id
+    except Exception:
+        app.logger.exception("Could not save shared result")
+    finally:
+        if db is not None:
+            db.close()
+
+    if current_user.is_authenticated:
+        db = None
+        try:
+            db = get_db()
+            cur = db.cursor()
+            cur.execute(
+                "INSERT INTO analysis_history (user_id, input_text, verdict, credibility_score) VALUES (%s,%s,%s,%s)",
+                (current_user.id, text[:500], prediction, credibility_score)
+            )
+            db.commit()
+        except Exception:
+            app.logger.exception("Could not save analysis history")
+        finally:
+            if db is not None:
+                db.close()
+
+    return jsonify({
+        'ml_prediction':     groq_result.get('ml_prediction'),
+        'verdict':           prediction,
+        'credibility_score': credibility_score,
+        'confidence':        round(confidence, 2),
+        'detected_lang':     detected_lang,
+        'reputation':        reputation,
+        'fact_results':      fact_results,
+        'latest_news':       latest_news,
+        'indian_facts':      indian_facts_matched,
+        'gemini_reason':     gemini_reason,
+        'gemini_facts':      gemini_facts,
+        'cricket_scores':    cricket_scores,
+        'source_credibility': source_credibility,
+        'scam_alert':        scam_result,
+        'fact_checkers':     suggest_fact_checkers(),
+        'share_id':          share_id,
+        'share_url':         f"/result/{share_id}" if share_id else None,
+        'input_text':        text[:300]
+    })
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  SHAREABLE RESULT PAGE
+# ─────────────────────────────────────────────────────────────────────────────
+@app.route('/result/<share_id>')
+def shared_result(share_id):
+    try:
+        db  = get_db()
+        cur = dict_cursor(db)
+        cur.execute("SELECT * FROM shared_results WHERE share_id = %s", (share_id,))
+        result = cur.fetchone()
+        db.close()
+        if result:
+            return render_template('shared_result.html', result=result)
+        return "Result not found", 404
+    except:
+        return "Error loading result", 500
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  ★ NEW: USER FEEDBACK (Thumbs Up / Down)
+# ─────────────────────────────────────────────────────────────────────────────
+@app.route('/feedback', methods=['POST'])
+def submit_feedback():
+    """Save user feedback on detection result."""
+    data     = request.get_json()
+    feedback = data.get('feedback')        # 'helpful' or 'not_helpful'
+    share_id = data.get('share_id')
+    verdict  = data.get('verdict')
+    score    = data.get('credibility_score')
+    text     = data.get('input_text', '')[:300]
+
+    if feedback not in ('helpful', 'not_helpful'):
+        return jsonify({'error': 'Invalid feedback type'}), 400
+
+    try:
+        db      = get_db()
+        cur     = dict_cursor(db)
+        user_id = current_user.id if current_user.is_authenticated else None
+        cur.execute(
+            """INSERT INTO detection_feedback
+               (user_id, share_id, feedback, verdict, credibility_score, input_text)
+               VALUES (%s, %s, %s, %s, %s, %s)""",
+            (user_id, share_id, feedback, verdict, score, text)
+        )
+        db.commit()
+        db.close()
+        return jsonify({'status': 'ok', 'message': 'Thank you for your feedback!'})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  PDF DOWNLOAD ROUTE
+# ─────────────────────────────────────────────────────────────────────────────
+@app.route('/download-pdf', methods=['POST'])
+def download_pdf():
+    data = request.get_json()
+    pdf_bytes = generate_pdf_report(data)
+    response = make_response(pdf_bytes)
+    response.headers['Content-Type']        = 'application/pdf'
+    response.headers['Content-Disposition'] = 'attachment; filename=fakenews_report.pdf'
+    return response
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  IMAGE / VIDEO DETECTION ROUTES
+# ─────────────────────────────────────────────────────────────────────────────
+@app.route('/detect-image', methods=['POST'])
+def detect_image():
+    if 'image' not in request.files:
+        return jsonify({'error': 'No image uploaded!'})
+    image_file = request.files['image']
+    if image_file.filename == '':
+        return jsonify({'error': 'No image selected!'})
+    allowed = {'png','jpg','jpeg','gif','webp','bmp'}
+    ext = image_file.filename.rsplit('.', 1)[-1].lower()
+    if ext not in allowed:
+        return jsonify({'error': 'Invalid image format!'})
+    sightengine_result = analyze_image_sightengine(image_file)
+    final_verdict  = 'UNKNOWN'
+    overall_score  = 50
+    if sightengine_result:
+        final_verdict = sightengine_result['verdict']
+        overall_score = sightengine_result['ai_generated_score']
+    return jsonify({'type':'image','sightengine':sightengine_result,'final_verdict':final_verdict,'overall_score':overall_score})
+
+@app.route('/detect-video', methods=['POST'])
+def detect_video():
+    if 'video' not in request.files:
+        return jsonify({'error': 'No video uploaded!'})
+    video_file = request.files['video']
+    if video_file.filename == '':
+        return jsonify({'error': 'No video selected!'})
+    allowed = {'mp4','avi','mov','mkv','webm','flv'}
+    ext = video_file.filename.rsplit('.', 1)[-1].lower()
+    if ext not in allowed:
+        return jsonify({'error': 'Invalid video format!'})
+    video_file.seek(0, 2)
+    size = video_file.tell()
+    video_file.seek(0)
+    if size > 50 * 1024 * 1024:
+        return jsonify({'error': 'Video too large! Max 50MB'})
+    sightengine_result = analyze_video_sightengine(video_file)
+    if not sightengine_result:
+        return jsonify({'error': 'Video analysis failed!'})
+    return jsonify({'type':'video','sightengine':sightengine_result,'final_verdict':sightengine_result['verdict'],'overall_score':sightengine_result['avg_deepfake_score']})
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  HISTORY
+# ─────────────────────────────────────────────────────────────────────────────
+@app.route('/history')
+def history():
+    try:
+        db  = get_db()
+        cur = dict_cursor(db)
+        cur.execute(
+            "SELECT input_text, verdict, credibility_score, created_at FROM analysis_history WHERE user_id=%s ORDER BY created_at DESC",
+            (current_user.id,)
+        )
+        records = cur.fetchall()
+        db.close()
+    except:
+        records = []
+    return render_template('history.html', records=records)
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  ADMIN DASHBOARD
+# ─────────────────────────────────────────────────────────────────────────────
+@app.route('/admin')
+def admin():
+    try:
+        db  = get_db()
+        cur = db.cursor()
+        cur.execute("SELECT COUNT(*) FROM users");          total_users    = cur.fetchone()[0]
+        cur.execute("SELECT COUNT(*) FROM analysis_history"); total_analyses = cur.fetchone()[0]
+        cur.execute("SELECT COUNT(*) FROM analysis_history WHERE verdict='FAKE'"); total_fake = cur.fetchone()[0]
+        cur.execute("SELECT COUNT(*) FROM analysis_history WHERE verdict='REAL'"); total_real = cur.fetchone()[0]
+
+        # Feedback counts
+        cur.execute("SELECT COUNT(*) FROM detection_feedback WHERE feedback='helpful'")
+        total_helpful = cur.fetchone()[0]
+        cur.execute("SELECT COUNT(*) FROM detection_feedback WHERE feedback='not_helpful'")
+        total_not_helpful = cur.fetchone()[0]
+
+        # Dynamic facts count
+        try:
+            cur.execute("SELECT COUNT(*) FROM dynamic_facts WHERE active=TRUE")
+            total_dynamic_facts = cur.fetchone()[0]
+        except:
+            total_dynamic_facts = 0
+
+        cur2 = dict_cursor(db)
+        cur2.execute("SELECT username, email, created_at FROM users ORDER BY created_at DESC")
+        all_users = cur2.fetchall()
+        cur2.execute("""
+            SELECT u.username, a.input_text, a.verdict, a.credibility_score, a.created_at
+            FROM analysis_history a JOIN users u ON a.user_id = u.id
+            ORDER BY a.created_at DESC LIMIT 20
+        """)
+        recent_analyses = cur2.fetchall()
+
+        # Recent dynamic facts
+        try:
+            cur2.execute("SELECT keyword, fact, source, updated_at FROM dynamic_facts ORDER BY updated_at DESC LIMIT 10")
+            recent_facts = cur2.fetchall()
+        except:
+            recent_facts = []
+
+        db.close()
+    except Exception as e:
+        return str(e)
+
+    return render_template('admin.html',
+        total_users=total_users, total_analyses=total_analyses,
+        total_fake=total_fake, total_real=total_real,
+        total_helpful=total_helpful, total_not_helpful=total_not_helpful,
+        total_dynamic_facts=total_dynamic_facts,
+        all_users=all_users, recent_analyses=recent_analyses,
+        recent_facts=recent_facts)
+
+# ── Admin Analytics API ───────────────────────────────────────────────────────
+@app.route('/admin/analytics')
+@login_required
+def admin_analytics():
+    try:
+        db  = get_db()
+        cur = dict_cursor(db)
+
+        cur.execute("""
+            SELECT DATE(created_at) as day, COUNT(*) as count
+            FROM analysis_history
+            WHERE created_at >= NOW() - INTERVAL '7 days'
+            GROUP BY day ORDER BY day
+        """)
+        daily = cur.fetchall()
+
+        cur.execute("""
+            SELECT verdict, COUNT(*) as count
+            FROM analysis_history GROUP BY verdict
+        """)
+        ratio = cur.fetchall()
+
+        cur.execute("""
+            SELECT DATE(created_at) as day, COUNT(*) as count
+            FROM users
+            WHERE created_at >= NOW() - INTERVAL '7 days'
+            GROUP BY day ORDER BY day
+        """)
+        signups = cur.fetchall()
+
+        cur.execute("""
+            SELECT DATE(created_at) as day, ROUND(AVG(credibility_score),1) as avg_score
+            FROM analysis_history
+            WHERE created_at >= NOW() - INTERVAL '7 days'
+            GROUP BY day ORDER BY day
+        """)
+        avg_scores = cur.fetchall()
+
+        # ★ NEW: Feedback stats
+        try:
+            cur.execute("""
+                SELECT feedback, COUNT(*) as count
+                FROM detection_feedback GROUP BY feedback
+            """)
+            feedback_stats = cur.fetchall()
+        except:
+            feedback_stats = []
+
+        # ★ NEW: Dynamic facts count
+        try:
+            cur.execute("SELECT COUNT(*) as count FROM dynamic_facts WHERE active = TRUE")
+            facts_row   = cur.fetchone()
+            facts_count = facts_row['count'] if facts_row else 0
+        except:
+            facts_count = 0
+
+        db.close()
+        return jsonify({
+            'daily':      [{'day': str(r['day']), 'count': r['count']} for r in daily],
+            'ratio':      [{'verdict': r['verdict'], 'count': r['count']} for r in ratio],
+            'signups':    [{'day': str(r['day']), 'count': r['count']} for r in signups],
+            'avg_scores': [{'day': str(r['day']), 'avg_score': float(r['avg_score'])} for r in avg_scores],
+            'feedback':   [{'type': r['feedback'], 'count': r['count']} for r in feedback_stats],
+            'facts_count': facts_count,
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)})
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  ★ NEW: ADMIN — UPDATE CURRENT AFFAIRS
+# ─────────────────────────────────────────────────────────────────────────────
+@app.route('/admin/update-facts', methods=['POST'])
+def admin_update_facts():
+    """
+    Admin button: scrape PIB + Wikipedia, process with Groq,
+    store in dynamic_facts table.
+    """
+    try:
+        db = get_db()
+        added, error = fetch_and_store_current_affairs(groq_client, db)
+        db.close()
+        if error:
+            return jsonify({'status': 'error', 'message': error})
+        return jsonify({
+            'status':  'ok',
+            'added':   added,
+            'message': f'✅ {added} current affairs updated successfully!'
+        })
+    except Exception as e:
+        return jsonify({'status': 'error', 'message': str(e)})
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  AI CHATBOT
+# ─────────────────────────────────────────────────────────────────────────────
+@app.route('/chatbot')
+def chatbot_page():
+    return render_template('chatbot.html')
+
+@app.route('/api/chatbot', methods=['POST'])
+def chatbot_api():
+    data    = request.get_json()
+    message = data.get('message', '').strip()
+    history = data.get('history', [])
+
+    if not message:
+        return jsonify({'reply': 'Kuch toh likhiye! 😊'})
+
+    system_prompt = """You are FakeBot — the friendly AI assistant of FakeNews Detector.
+You help users:
+1. Understand if news is fake or real
+2. Learn media literacy tips
+3. Navigate the website features
+4. Understand AI/deepfake concepts
+
+Rules:
+- Reply in the same language the user writes (Hindi or English)
+- Keep replies short and helpful (2-4 sentences max unless asked for detail)
+- Be friendly and use emojis occasionally
+- If asked to check specific news, give a brief analysis
+- Do NOT make up URLs or statistics"""
+
+    messages = [{"role": "system", "content": system_prompt}]
+    for turn in history[-10:]:
+        messages.append({"role": turn['role'], "content": turn['content']})
+    messages.append({"role": "user", "content": message})
+
+    try:
+        response = groq_client.chat.completions.create(
+            model="openai/gpt-oss-120b",
+            messages=messages,
+            max_tokens=300,
+            temperature=0.7
+        )
+        reply = response.choices[0].message.content
+    except Exception as e:
+        reply = "Sorry, abhi server busy hai. Thodi der baad try karein. 🙏"
+        print(f"Chatbot error: {e}")
+
+    if current_user.is_authenticated:
+        try:
+            db  = get_db()
+            cur = dict_cursor(db)
+            cur.execute("INSERT INTO chatbot_history (user_id, role, content) VALUES (%s,'user',%s)",
+                        (current_user.id, message))
+            cur.execute("INSERT INTO chatbot_history (user_id, role, content) VALUES (%s,'assistant',%s)",
+                        (current_user.id, reply))
+            db.commit()
+            db.close()
+        except:
+            pass
+
+    return jsonify({'reply': reply})
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  WHATSAPP BOT
+# ─────────────────────────────────────────────────────────────────────────────
+@app.route('/webhook/whatsapp', methods=['GET'])
+def whatsapp_verify():
+    mode      = request.args.get('hub.mode')
+    token     = request.args.get('hub.verify_token')
+    challenge = request.args.get('hub.challenge')
+    if mode == 'subscribe' and token == WHATSAPP_VERIFY:
+        return challenge, 200
+    return 'Forbidden', 403
+
+@app.route('/webhook/whatsapp', methods=['POST'])
+def whatsapp_webhook():
+    data = request.get_json(silent=True)
+    try:
+        entry   = data['entry'][0]
+        changes = entry['changes'][0]
+        value   = changes['value']
+
+        # Skip status callbacks (delivered/read receipts), only handle actual messages
+        if 'messages' not in value:
+            print(f"WhatsApp: no 'messages' key in payload (likely a status callback) — skipping")
+            return jsonify({'status': 'ok'})
+
+        msg     = value['messages'][0]
+        from_   = msg['from']
+        body    = msg['text']['body']
+
+        english_text, _ = translate_to_english(body)
+        result = analyze_with_groq(english_text)
+
+        if result:
+            verdict = result['verdict']
+            score   = result['credibility_score']
+            reason  = result['reason']
+            icon    = {'REAL': '✅', 'FAKE': '❌'}.get(verdict, '❓')
+            title   = 'NO DATA FOUND' if verdict == 'NO_DATA' else f'{verdict} NEWS'
+            score_line = '' if verdict == 'NO_DATA' else f"📊 Credibility Score: *{score}/100*\n\n"
+            reply_text = (
+                f"{icon} *{title}*\n"
+                f"{score_line}"
+                f"💡 {reason}\n\n"
+                f"_Powered by FakeNews Detector 🔍_\n"
+                f"_Visit: https://fakenewsdetector-aew9.onrender.com_"
+            )
+        else:
+            reply_text = "❓ Analysis failed. Please try again or visit our website."
+            
+        wa_response = requests.post(
+            f"https://graph.facebook.com/v18.0/{WHATSAPP_PHONE_ID}/messages",
+            headers={"Authorization": f"Bearer {WHATSAPP_TOKEN}", "Content-Type": "application/json"},
+            json={"messaging_product": "whatsapp", "to": from_, "type": "text", "text": {"body": reply_text}},
+            timeout=10
+        )
+        # ★ Log Meta's actual response — this is the missing piece
+        print(f"WhatsApp send status: {wa_response.status_code} | response: {wa_response.text}")
+
+    except Exception as e:
+        print(f"WhatsApp webhook error: {e}")
+
+    return jsonify({'status': 'ok'})
+# ─────────────────────────────────────────────────────────────────────────────
+#  VOICE
+# ─────────────────────────────────────────────────────────────────────────────
+@app.route('/api/voice', methods=['POST'])
+def voice_assistant():
+    data         = request.get_json(silent=True) or {}
+    user_message = data.get('message', '').strip()
+    if not user_message:
+        return jsonify({"reply": "कुछ सुनाई नहीं दिया, दोबारा बोलिए"})
+
+    try:
+        english_text, _ = translate_to_english(user_message)
+        fact_results = check_facts(english_text)
+        latest_news  = fetch_latest_news(english_text)
+        result = analyze_with_groq(english_text, latest_news=latest_news, fact_results=fact_results)
+    except Exception as e:
+        print(f"Voice error: {e}")
+        result = None
+
+    if not result:
+        return jsonify({"reply": "अभी जाँच नहीं हो पाई, थोड़ी देर बाद दोबारा कोशिश करें।"})
+
+    verdict = result['verdict']
+    if verdict == 'NO_DATA':
+        return jsonify({"reply": "इस खबर के लिए कोई भरोसेमंद डेटा नहीं मिला, इसलिए मैं इसे न असली कह सकता हूँ न नकली।"})
+
+    reason = result.get('reason', '')
+    try:
+        tr = groq_client.chat.completions.create(
+            model="openai/gpt-oss-120b",
+            messages=[{"role": "user", "content": "Translate to simple Hindi in Devanagari script only. Output only the translation, no English letters:\n" + reason}],
+            max_tokens=600,
+            temperature=0.1
+        )
+        reason_hi = (tr.choices[0].message.content or '').strip() or reason
+    except Exception as e:
+        print(f"Voice translate error: {e}")
+        reason_hi = reason
+
+    if verdict == 'REAL':
+        reply = "यह खबर सही लग रही है। " + reason_hi
+    else:
+        reply = "यह खबर फर्जी लग रही है। " + reason_hi
+    return jsonify({"reply": reply})
+
+@app.route('/voice')
+def voice_page():
+    return render_template('voice.html')
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  HINDI UI – language preference API
+# ─────────────────────────────────────────────────────────────────────────────
+@app.route('/set-language', methods=['POST'])
+def set_language():
+    lang = request.get_json().get('lang', 'en')
+    session['ui_lang'] = lang
+    return jsonify({'status': 'ok', 'lang': lang})
+
+@app.route('/get-translations')
+def get_translations():
+    lang = request.args.get('lang', session.get('ui_lang', 'en'))
+    translations = {
+        'en': {
+            'title': 'FakeNews Detector',
+            'detect_btn': 'Detect Now',
+            'paste_placeholder': 'Paste news text here…',
+            'url_placeholder': 'Or paste URL here…',
+            'verdict_real': 'REAL NEWS',
+            'verdict_fake': 'FAKE NEWS',
+            'credibility': 'Credibility Score',
+            'download_pdf': 'Download PDF Report',
+            'share': 'Share Result',
+            'history': 'My History',
+            'logout': 'Logout',
+            'chatbot': 'Ask FakeBot',
+        },
+        'hi': {
+            'title': 'फेक न्यूज़ डिटेक्टर',
+            'detect_btn': 'अभी जांचें',
+            'paste_placeholder': 'यहाँ खबर का टेक्स्ट पेस्ट करें…',
+            'url_placeholder': 'या यहाँ URL पेस्ट करें…',
+            'verdict_real': 'सच्ची खबर ✅',
+            'verdict_fake': 'झूठी खबर ❌',
+            'credibility': 'विश्वसनीयता स्कोर',
+            'download_pdf': 'PDF रिपोर्ट डाउनलोड करें',
+            'share': 'परिणाम शेयर करें',
+            'history': 'मेरा इतिहास',
+            'logout': 'लॉग आउट',
+            'chatbot': 'फेकबॉट से पूछें',
         }
     }
+    return jsonify(translations.get(lang, translations['en']))
 
-    function toggleVoiceListening() {
-        if (window.speechSynthesis && speechSynthesis.speaking) speechSynthesis.cancel();
-        if (recognition) { voiceResumePending = false; stopListening('toggle-off'); return; }
-        if (voiceAwaitingStop) return;
-        voiceResumePending = false;
-        startListening();
+# ─────────────────────────────────────────────────────────────────────────────
+#  BROWSER EXTENSION
+# ─────────────────────────────────────────────────────────────────────────────
+@app.route('/extension/manifest.json')
+def extension_manifest():
+    manifest = {
+        "manifest_version": 3,
+        "name": "FakeNews Detector",
+        "version": "1.0",
+        "description": "Check any news for fake/real with one click!",
+        "permissions": ["contextMenus", "activeTab", "scripting"],
+        "host_permissions": ["https://fakenewsdetector-aew9.onrender.com/*"],
+        "background": {"service_worker": "background.js"},
+        "action": {
+            "default_popup": "popup.html",
+            "default_icon": {"16": "icon16.png", "48": "icon48.png"}
+        },
+        "icons": {"16": "icon16.png", "48": "icon48.png"}
+    }
+    return jsonify(manifest)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  QUIZ ROUTES
+# ─────────────────────────────────────────────────────────────────────────────
+@app.route('/quiz')
+def quiz_page():
+    return render_template('quiz.html')
+
+@app.route('/api/quiz/generate', methods=['POST'])
+def quiz_generate():
+    """Generate fresh quiz questions using Groq AI — unlimited, never repeat."""
+    data       = request.get_json(silent=True) or {}
+    difficulty = data.get('difficulty', 'medium')
+    count      = min(int(data.get('count', 10)), 15)
+    category   = data.get('category', 'mixed')
+
+    difficulty_map = {
+        'easy':   'straightforward, well-known Indian and global facts',
+        'medium': 'moderately tricky, mix of recent events and common misconceptions',
+        'hard':   'very tricky, subtle misinformation, expert-level facts'
     }
 
-    function pauseVoiceForModeSwitch() {
-        const wasSpeaking = Boolean(window.speechSynthesis && speechSynthesis.speaking);
-        if (wasSpeaking) speechSynthesis.cancel();
-        if (recognition) {
-            stopListening('tab-switch');
-        } else if (wasSpeaking) {
-            voiceResumePending = true;
-            setVoiceState('idle', "Voice paused.");
-        }
-    }
+    prompt = f"""You are a quiz generator for a Fake News Detector app.
+Generate {count} unique quiz questions. Difficulty: {difficulty} ({difficulty_map.get(difficulty, '')}).
+Topic: {category} (if 'mixed', cover: Politics, Sports, Science, Health, Economy, Viral Forwards, Defence, Law, Geography, Technology).
 
-    // ★ KEY FIX: auto-restart mic when user returns to voice tab
-    function resumeVoiceAfterModeSwitch() {
-        if (voiceAwaitingStop) {
-            // abort still in progress — wait and retry
-            setTimeout(resumeVoiceAfterModeSwitch, 150);
-            return;
-        }
-        if (!voiceResumePending) {
-            setVoiceState('idle', "Tap once to start voice detection");
-            return;
-        }
-        voiceResumePending = false;
-        setVoiceState('idle', "Resuming mic...");
-        setTimeout(() => startListening(), 250);
-    }
+Rules:
+1. Each question is a NEWS STATEMENT — user must judge REAL or FAKE
+2. REAL = factually correct and verifiable
+3. FAKE = false, misleading, or common misinformation/viral forward
+4. Mix roughly 50% REAL and 50% FAKE
+5. Focus on India-related news and global events from 2020-2025
+6. Explanation must be 1-2 sentences, factual
+7. Return ONLY valid JSON array, no markdown, no extra text
 
-    async function sendVoiceToAI(text) {
-        document.getElementById('voice-status').textContent    = "Analyzing...";
-        document.getElementById('voice-response').textContent  = "...";
-        document.getElementById('voice-transcript').textContent = "You said: " + text;
-        try {
-            const res  = await fetch('/api/voice', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ message: text }) });
-            const data = await res.json();
-            document.getElementById('voice-response').textContent = data.reply;
-            document.getElementById('voice-status').textContent   = "Done! Tap to speak again.";
-            speak(data.reply);
-        } catch { document.getElementById('voice-status').textContent = "Error — could not connect."; }
-    }
+JSON format:
+[
+  {{
+    "text": "The news statement here",
+    "answer": "REAL",
+    "category": "Politics",
+    "explanation": "Brief factual explanation why this is real or fake."
+  }}
+]
 
-    function speak(text) {
-        setVoiceState('speaking', "Speaking...");
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = 'hi-IN'; utter.rate = 1.0;
-        utter.onend = () => { setVoiceState('idle', "Tap to speak again."); };
-        if (window.speechSynthesis) speechSynthesis.cancel();
-        speechSynthesis.speak(utter);
-    }
+Generate {count} questions now:"""
 
-    // Orb click = toggle
-    document.getElementById('voice-orb').addEventListener('click', toggleVoiceListening);
-    setVoiceState('idle', "Tap once to start voice detection");
-    initRealtimeTextDetection();
+    try:
+        response = groq_client.chat.completions.create(
+            model="openai/gpt-oss-120b",
+            messages=[{"role": "user", "content": prompt}],
+            max_tokens=2500,
+            temperature=0.8
+        )
+        text = response.choices[0].message.content.strip()
 
-    // Drag-drop
-    ['img-upload','vid-upload'].forEach(id => {
-        const area = document.getElementById(id); if(!area) return;
-        area.addEventListener('dragover',  e => { e.preventDefault(); area.style.borderColor='var(--p3)'; });
-        area.addEventListener('dragleave', () => { area.style.borderColor=''; });
-        area.addEventListener('drop', e => { e.preventDefault(); area.style.borderColor=''; const input = area.querySelector('input'); input.files = e.dataTransfer.files; input.dispatchEvent(new Event('change')); });
-    });
-</script>
-</body>
-</html>
+        # Extract JSON
+        if '```json' in text:
+            text = text.split('```json')[1].split('```')[0].strip()
+        elif '```' in text:
+            text = text.split('```')[1].split('```')[0].strip()
+        s = text.find('[')
+        e = text.rfind(']') + 1
+        if s == -1 or e <= s:
+            # ── Fallback: local quiz bank ──
+            local_qs = get_quiz_questions(count=count, difficulty=difficulty, category=category)
+            return jsonify({'questions': local_qs, 'count': len(local_qs), 'source': 'local'})
+
+        questions = json.loads(text[s:e])
+
+        # Validate & clean
+        clean = []
+        for q in questions:
+            if q.get('text') and q.get('answer') in ('REAL', 'FAKE') and q.get('explanation'):
+                clean.append({
+                    'text':        q['text'],
+                    'answer':      q['answer'],
+                    'category':    q.get('category', 'General'),
+                    'explanation': q['explanation']
+                })
+        if not clean:
+            clean = get_quiz_questions(count=count, difficulty=difficulty, category=category)
+        return jsonify({'questions': clean, 'count': len(clean)})
+
+    except Exception as e:
+        print(f"Quiz AI error: {e} — using local quiz bank")
+        local_qs = get_quiz_questions(count=count, difficulty=difficulty, category=category)
+        return jsonify({'questions': local_qs, 'count': len(local_qs), 'source': 'local'})
+
+@app.route('/quiz/save-score', methods=['POST'])
+def quiz_save_score():
+    data = request.get_json()
+    try:
+        db  = get_db()
+        cur = dict_cursor(db)
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS quiz_scores (
+                id         SERIAL PRIMARY KEY,
+                user_id    INT REFERENCES users(id) ON DELETE CASCADE,
+                score      INT,
+                accuracy   INT,
+                streak     INT,
+                difficulty VARCHAR(10),
+                created_at TIMESTAMP DEFAULT NOW()
+            )
+        """)
+        cur.execute(
+            "INSERT INTO quiz_scores (user_id, score, accuracy, streak, difficulty) VALUES (%s,%s,%s,%s,%s)",
+            (current_user.id if current_user.is_authenticated else None, data.get('score',0), data.get('accuracy',0),
+             data.get('streak',0), data.get('difficulty','easy'))
+        )
+        db.commit()
+        db.close()
+        return jsonify({'status': 'ok'})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/leaderboard')
+def leaderboard():
+    try:
+        db  = get_db()
+        cur = dict_cursor(db)
+        cur.execute("""
+            SELECT u.username, MAX(qs.score) as best_score,
+                   MAX(qs.accuracy) as best_accuracy,
+                   COUNT(*) as games_played,
+                   MAX(qs.streak) as best_streak
+            FROM quiz_scores qs
+            JOIN users u ON qs.user_id = u.id
+            GROUP BY u.username
+            ORDER BY best_score DESC
+            LIMIT 20
+        """)
+        leaders = cur.fetchall()
+        db.close()
+        return render_template('leaderboard.html', leaders=leaders)
+    except Exception as e:
+        return render_template('leaderboard.html', leaders=[], error=str(e))
+
+@app.route('/bulk-detect', methods=['POST'])
+def bulk_detect():
+    try:
+        data = request.get_json()
+        items = data.get('items', [])
+        
+        if not items:
+            return jsonify({'error': 'No items provided'}), 400
+        
+        items = items[:10]
+        
+        results = []
+        for text in items:
+            try:
+                groq_result = analyze_with_groq(text)
+                
+                if groq_result:
+                    results.append({
+                        'input_text': text,
+                        'verdict': groq_result['verdict'],
+                        'credibility_score': groq_result['credibility_score'],
+                        'confidence': groq_result['confidence'],
+                        'clickbait': {'score': 0}
+                    })
+                else:
+                    cleaned = text.lower().strip()
+                    prediction = model.predict([cleaned])[0]
+                    proba = model.predict_proba([cleaned])[0]
+                    confidence = round(float(max(proba)) * 100, 1)
+                    results.append({
+                        'input_text': text,
+                        'verdict': prediction,
+                        'credibility_score': 80 if prediction == 'REAL' else 20,
+                        'confidence': confidence,
+                        'clickbait': {'score': 0}
+                    })
+            except Exception as e:
+                results.append({
+                    'input_text': text,
+                    'error': str(e)
+                })
+        
+        return jsonify({'results': results})
+    
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  STARTUP — runs on both gunicorn and direct python
+# ─────────────────────────────────────────────────────────────────────────────
+with app.app_context():
+    init_db_extras()
+
+if __name__ == '__main__':
+    app.run(host="0.0.0.0", port=10000)
